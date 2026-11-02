@@ -19,7 +19,11 @@ function showMods(back){
     const M = stackGameMods(on), sum = gameModSummary({ rules: M.rules, flags: M.flags, towers: M.towers, pests: M.pests, buffs: M.buffs });
     status.append(h('div', { class:'gm-status-txt' }, h('b', { text: on.length + (on.length === 1 ? ' mod on: ' : ' mods on: ') + M.names.join(' + ') }),
       h('span', { text: (on.length > 1 ? 'Together: ' : '') + sum }),
-      on.length > 1 ? h('small', { text:'Multipliers multiply; where two mods set the same number, the one switched on last wins.' }) : null),
+      on.length > 1 ? h('small', { text:'Multipliers multiply; where two mods set the same number, the lower one in this order wins. Buffs show in the shop in this order too.' }) : null,
+      on.length > 1 ? h('ol', { class:'gm-order', 'aria-label':'Order of the mods that are on' }, on.map((id, i) => h('li', {},
+        h('span', { text: gameModById(id).name }),
+        h('button', { class:'icon-btn', 'aria-label':'Move ' + gameModById(id).name + ' up', title:'Move up', disabled: i === 0, onclick: () => { moveGameModOn(id, -1); Sfx.play('click'); renderStatus(); } }, '↑'),
+        h('button', { class:'icon-btn', 'aria-label':'Move ' + gameModById(id).name + ' down', title:'Move down', disabled: i === on.length - 1, onclick: () => { moveGameModOn(id, 1); Sfx.play('click'); renderStatus(); } }, '↓')))) : null),
       h('button', { class:'btn btn-small', onclick: () => { for (const id of on) setGameModOn(id, false); Sfx.play('click'); again(); } }, 'Switch all off'));
   };
   const toggle = (id, v) => { setGameModOn(id, v); Sfx.play('click'); renderStatus(); renderTabs(); renderBody(); };
@@ -174,6 +178,8 @@ function showModEditor(id, back, draft){
       for (const k in GM_BUFF){ const [label, lo, hi, def] = GM_BUFF[k]; g.append(gmField(label, b[k], lo, hi, ['cost'].includes(k) ? 100 : ['dur', 'pierce', 'lives', 'max'].includes(k) ? 1 : 0.05, v => { if (v == null) delete b[k]; else b[k] = v; refresh(); }, def)); }
       for (const [k, label] of [['camo', 'See ghosts'], ['allTypes', 'Hit any pest type']]){ const c = h('input', { type:'checkbox' }); c.checked = !!b[k]; c.addEventListener('change', () => { if (c.checked) b[k] = true; else delete b[k]; refresh(); }); g.append(h('label', { class:'toggle-inline' }, c, ' ' + label)); }
       bBox.append(h('div', { class:'gm-trow gm-buff' }, h('div', { class:'gm-who' }, h('span', { class:'gal-glyph sm', text:'⚡' }), nm,
+        h('button', { class:'icon-btn', 'aria-label':'Move ' + (b.name || 'buff') + ' up', title:'Move up', disabled: i === 0, onclick: () => { moveBuff(m.buffs, i, -1); Sfx.play('click'); renderBuffs(); refresh(); }, text:'↑' }),
+        h('button', { class:'icon-btn', 'aria-label':'Move ' + (b.name || 'buff') + ' down', title:'Move down', disabled: i === m.buffs.length - 1, onclick: () => { moveBuff(m.buffs, i, 1); Sfx.play('click'); renderBuffs(); refresh(); }, text:'↓' }),
         h('button', { class:'icon-btn', 'aria-label':'Remove', title:'Remove', onclick: () => { m.buffs.splice(i, 1); renderBuffs(); refresh(); }, text:'×' })), g));
     });
   };

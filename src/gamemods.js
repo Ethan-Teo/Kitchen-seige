@@ -138,6 +138,22 @@ function setGameModOn(id, on){
   if (on && gameModById(id)) list.push(id);
   Profile.gmodOn = list; saveProfile();
 }
+/* move a switched-on mod up (-1) or down (+1) in the stacking order: lower ones win where two set the same number,
+   and their buffs come later in the shop */
+function moveGameModOn(id, dir){
+  const list = gameModsOn(), i = list.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return false;
+  [list[i], list[j]] = [list[j], list[i]];
+  Profile.gmodOn = list; saveProfile();
+  return true;
+}
+/* move a buff up or down in its mod's list (the order it shows in the shop) */
+function moveBuff(list, i, dir){
+  const j = i + dir;
+  if (!Array.isArray(list) || i < 0 || j < 0 || i >= list.length || j >= list.length) return false;
+  [list[i], list[j]] = [list[j], list[i]];
+  return true;
+}
 function saveGameMod(m, id){
   const S = gameModStore();
   if (!id && Object.keys(S).length >= GMOD_MAX) return null;
