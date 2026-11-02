@@ -1304,6 +1304,14 @@ function buildPanel(t){
   }
   { const gp = gmBuffPanel(t); if (gp) P.append(gp); }
   /* the Chess Set's King */
+  if (t.type === 'chess' && !t.paragon){
+    const r = pawnRank(t), bits = [];
+    if (t.s.atk.main) bits.push('Pawn rank ' + r + ' of ' + PROMO_MAX + ' (+' + r + ' damage)' + (r < PROMO_MAX ? ', next rank at ' + fmt((r + 1) * PROMO_PER) + ' pests cooked' : ''));
+    bits.push('Opening: 40% faster for the first ' + OPENING_TIME + 's of a round');
+    bits.push('Check: pests it hits take 25% more from your other Chess Sets for ' + CHECK_TIME + 's');
+    if (t.s.atk.knight) bits.push('Outpost: landings on dark squares stomp 50% harder');
+    P.append(h('p', { class:'note aim-note chess-note', text: bits.join(' · ') + '.' }));
+  }
   if (t.type === 'chess' && t.s.king) P.append(h('p', { class:'note aim-note', text:'The King: appliances in range attack ' + Math.round(((t.s.buff && t.s.buff.speed) || 1) * 100 - 100) + '% faster' + (t.s.buff && t.s.buff.pierce ? ' and hit ' + t.s.buff.pierce + ' more pest' + (t.s.buff.pierce === 1 ? '' : 's') : '') + (t.s.buff && t.s.buff.camo ? ', and spot ghost pests' : '') + '.' }));
   /* a rice cooker: how far it has cooked, the pots it keeps warm, and opening the lid early */
   if (t.s.atk.main && t.s.atk.main.kind === 'cook'){
@@ -1824,6 +1832,7 @@ function abilityDetails(ab, s){
     case 'castle': text = 'A giant rook rolls down every trail from the pantry back to the entrance, crushing every pest in its way for ' + n(ab.dmg) + ' (' + n(ab.dmg + ab.bonusBig) + ' to vehicles). Small pests are shoved back and stunned for ' + sec(ab.stun) + ', vehicles shoved a little; raccoons and bosses hold their ground.'; break;
     case 'charge': text = 'A troop of knights gallops up every trail from the pantry, trampling every pest in its way for ' + n(ab.dmg) + ' (' + n(ab.dmg + ab.bonusBig) + ' to vehicles). Small pests are knocked back and stunned for ' + sec(ab.stun) + '.'; break;
     case 'checkmate': text = 'The ' + n(ab.n) + ' toughest vehicles on screen are checkmated: off the board for good, raccoons included, though whatever is inside still spills out. A boss is put in check instead: it loses ' + Math.round(ab.boss * 100) + '% of its health and is stunned for 2s.'; break;
+    case 'zugzwang': text = 'Every move is a bad one: every pest on screen has to walk back up the trail for ' + sec(ab.dur) + ' (vehicles a little less, bosses less still)' + (ab.dmg ? ' and takes ' + n(ab.dmg) : '') + '.'; break;
     case 'stalemate': text = 'Nobody has a move: every pest on screen stops where it stands for ' + sec(ab.dur) + ' (bosses ' + sec(ab.dur * 0.4) + ').'; break;
     case 'flurry': text = 'Every attack these chopsticks make, pinches and flicks alike, comes ' + n(ab.mult) + '× as fast for ' + sec(ab.dur) + '.'; break;
     case 'fullspin': text = 'The board spins flat out: everything riding it attacks ' + n(ab.mult) + '× as fast for ' + sec(ab.dur) + '. Needs at least one appliance on top.'; break;
@@ -1985,7 +1994,7 @@ function abilityAim(t, ab){
     case 'feast': case 'kraken': { A.marks = toughestN(ab.n || 3, onMap().filter(e => e.big)); A.hooks = ab.id === 'kraken'; A.live = A.marks.length > 0; break; }
     case 'castle': case 'charge': A.trail = true; A.live = onMap().length > 0; break;
     case 'checkmate': { A.marks = toughestN(ab.n || 3, onMap().filter(e => e.big)); A.live = A.marks.length > 0; break; }
-    case 'stalemate': A.screen = true; A.live = onMap().length > 0; break;
+    case 'stalemate': case 'zugzwang': A.screen = true; A.live = onMap().length > 0; break;
     case 'flurry': A.towers = [t]; A.live = onMap().length > 0; break;
     case 'fullspin': A.towers = ridersOf(t); A.rings.push({ x: t.x, y: t.y, r: t.size * 1.3, soft: true }); A.live = A.towers.length > 0; break;
     case 'valve': case 'serve': { A.rings.push({ x: t.x, y: t.y, r: t.s.range }); A.live = onMap().some(e => !(e.burrowT > 0) && Math.hypot(e.x - t.x, e.y - t.y) <= t.s.range + e.r) || ab.id === 'serve'; break; }

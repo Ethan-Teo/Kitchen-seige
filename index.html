@@ -1913,6 +1913,7 @@ const ABILITIES = {
   tsunami:   { name:'Tsunami',           desc:'A great wave washes every pest back up the trail and freezes it.' },
   kraken:    { name:'Release the Kraken', desc:'The kraken drags the toughest vehicles under for good.' },
   checkmate: { name:'Checkmate',         desc:'The toughest vehicles on screen are checkmated, off the board for good. A boss is put in check instead.' },
+  zugzwang:  { name:'Zugzwang',          desc:'Every move is a bad one: the pests on screen have to walk back up the trail for a few seconds.' },
   stalemate: { name:'Stalemate',         desc:'Nobody can move: every pest on the map stops where it stands for a few seconds.' },
   grandpinch:{ name:'Grand Pinch',       desc:'The toughest pests on screen, vehicles included, are lifted and carried back to the entrance. Bosses are held for a moment.' },
 };
@@ -2891,7 +2892,7 @@ const TOWERS = {
   /* --------------------------------------------------------- CHESS SET */
   chess: {
     name:'Chess Set', cost:325, size:17, hot:'↵', code:'Enter', faction:'special',
-    blurb:'A pawn on a corner of a chess board. Pawns take on the diagonal: it jabs one pest a square off it, but it hits harder than any other first piece. Promote it to a Rook that sweeps rows and columns, a Bishop that sweeps diagonals, or a Knight that leaps onto pests in an L.',
+    blurb:'A pawn on a corner of a chess board. Pawns take on the diagonal: it jabs one pest a square off it, but it hits harder than any other first piece, and it is promoted a rank (+1 damage) for every 40 pests the set cooks. Every Chess Set plays a quick opening (40% faster for the first 5s of a round), and puts the pests it hits in check: they take 25% more from your other Chess Sets. Promote it to a Rook that sweeps rows and columns, a Bishop that sweeps diagonals, or a Knight that leaps onto pests in an L.',
     base:{ range:130, atk:{ main:{ kind:'slide', dirs:'pawn', rate:1.05, dmg:4, pierce:1, reach:32, width:20, type:'normal', piece:'pawn' } } },
     finish:s=>chessFinish(s),
     paths:[
@@ -2906,11 +2907,11 @@ const TOWERS = {
         { name:'Bishop', cost:300, desc:'Promotes the pawn to a bishop (or sets one beside its other piece). Every 0.75s it slides along a diagonal through a pest, whichever catches more, hitting up to 5 pests in line for 2 damage.', apply:s=>{ s.atk.bishop = { kind:'slide', dirs:'bishop', rate:0.75, dmg:2, pierce:5, reach:100, width:24, type:'normal', piece:'bishop' }; } },
         { name:'Fianchetto', cost:450, desc:'Spots ghost pests, +15% range, and its diagonals reach twice as far.', apply:s=>{ s.camo = true; s.range *= 1.15; s.atk.bishop.reach *= 2; } },
         { name:'Bishop Pair', cost:1400, desc:'Two bishops, one for each colour: it slides along both diagonals at once. +1 damage, 2 more pests a line, and 15% faster.', apply:s=>{ const b=s.atk.bishop; b.cross = true; b.dmg += 1; b.pierce += 2; b.rate /= 1.15; } },
-        { name:'Long Diagonal', cost:4800, desc:'Diagonals cross the whole kitchen and bounce off its walls twice: 8 damage (+8 to vehicles) to up to 16 pests a line.', apply:s=>{ const b=s.atk.bishop; b.full = true; b.bounce = 2; b.dmg = 8; b.bonusBig = 8; b.pierce = 16; } },
-        { name:'Colour Complex', cost:32000, desc:'The kitchen floor becomes its board: every pest standing on a dark square takes 35% more damage from everything. Diagonals deal 26 (+140 to vehicles) to 30 pests a line, bounce four times and come 60% faster. A Queen joins the bishops: every 0.6s she strikes every pest in range with an element in turn for 30: poison, brand, lightning or ice.', apply:s=>{ s.atk.queen = { kind:'elements', rate:0.6, dmg:30, pierce:40, poison:20, brand:15, ice:0.8, bolt:3, type:'normal', piece:'queen' }; const b=s.atk.bishop; b.dmg = 26; b.bonusBig = 140; b.bounce = 4; b.pierce = 30; b.rate /= 1.6; s.board = { mul:1.35 }; } },
+        { name:'Long Diagonal', cost:4800, desc:'Diagonals cross the whole kitchen and bounce off its walls twice: 8 damage (+8 to vehicles) to up to 16 pests a line. Ability: Zugzwang, every pest on screen has to walk back up the trail for 2.5s (vehicles and bosses for less).', apply:s=>{ s.abilities.push({ id:'zugzwang', cd:45, dur:2.5, dmg:0 }); const b=s.atk.bishop; b.full = true; b.bounce = 2; b.dmg = 8; b.bonusBig = 8; b.pierce = 16; } },
+        { name:'Colour Complex', cost:32000, desc:'The kitchen floor becomes its board: every pest standing on a dark square takes 35% more damage from everything. Diagonals deal 26 (+140 to vehicles) to 30 pests a line, bounce four times and come 60% faster. A Queen joins the bishops: every 0.6s she strikes every pest in range with an element in turn for 30: poison, brand, lightning or ice. Zugzwang lasts 4s and hits for 300.', apply:s=>{ const zz=s.abilities.find(x=>x.id==='zugzwang'); if (zz){ zz.dur = 4; zz.dmg = 300; } s.atk.queen = { kind:'elements', rate:0.6, dmg:30, pierce:40, poison:20, brand:15, ice:0.8, bolt:3, type:'normal', piece:'queen' }; const b=s.atk.bishop; b.dmg = 26; b.bonusBig = 140; b.bounce = 4; b.pierce = 30; b.rate /= 1.6; s.board = { mul:1.35 }; } },
       ]},
       { name:'Knight', ups:[
-        { name:'Knight', cost:450, desc:'Promotes the pawn to a knight (or sets one beside its other piece). Every 0.8s it leaps onto a pest in an L, jumping over everything in its way, and stomps up to 8 pests where it lands for 2 damage.', apply:s=>{ s.atk.knight = { kind:'leap', rate:0.8, travel:0.36, hopTime:0.24, hop:110, max:3, impact:{ r:30, dmg:2, pierce:8, type:'normal' }, piece:'knight' }; } },
+        { name:'Knight', cost:450, desc:'Promotes the pawn to a knight (or sets one beside its other piece). Every 0.8s it leaps onto a pest in an L (landing on a dark square, an outpost, stomps 50% harder), jumping over everything in its way, and stomps up to 8 pests where it lands for 2 damage.', apply:s=>{ s.atk.knight = { kind:'leap', rate:0.8, travel:0.36, hopTime:0.24, hop:110, max:3, impact:{ r:30, dmg:2, pierce:8, type:'normal' }, piece:'knight' }; } },
         { name:'Fork', cost:550, desc:'Every landing forks the 2 toughest pests within 90 px: each takes 6 more (+4 to vehicles), through any shell.', apply:s=>{ s.atk.knight.fork = { n:2, r:90, dmg:6, bonusBig:4, type:'normal', ignoreImmune:true }; } },
         { name:'Knight’s Tour', cost:1900, desc:'After it lands it leaps on to another pest a knight’s move away, up to 3 more times, never landing on the same pest twice. Stomps hit 10 pests for 3.', apply:s=>{ const k=s.atk.knight; k.tour = 3; Object.assign(k.impact, { dmg:3, pierce:10, r:34 }); } },
         { name:'Cavalry', cost:6200, desc:'Stomps hit for 4 (+12 to vehicles) and stun small pests briefly, forks for 12 (+30 to vehicles). Ability: Cavalry Charge, a troop of knights gallops up every trail from the pantry, trampling every pest in its way for 60 (300 to vehicles) and knocking small pests back.', apply:s=>{ const k=s.atk.knight; Object.assign(k.impact, { dmg:4, bonusBig:12, stun:0.25 }); if (k.fork) Object.assign(k.fork, { dmg:12, bonusBig:30 }); s.abilities.push({ id:'charge', cd:40, dmg:60, bonusBig:240, push:70, bigPush:20, stun:0.6 }); } },
@@ -2925,7 +2926,7 @@ const TOWERS = {
       }, board:{ mul: 1.5 + dd * 0.025 },
       pawns:{ every:2.5, cap:10, pierce:25+dd, speed:85, max:4, life:20, hit:{ dmg:40+dd*4, bonusBig:Math.round((120+dd*12)*big), type:'normal', ignoreImmune:true },
         queen:{ kind:'slide', dirs:'queen', cross:true, full:true, rate:0.7, range:240, dmg:30+dd*3, pierce:30, width:24, bonusBig:Math.round((120+dd*12)*big), type:'normal', ignoreImmune:true, piece:'queen' } },
-      abilities:[{ id:'checkmate', cd:50, n:3, boss:0.15 }, { id:'stalemate', cd:60, dur:4 }] }; } },
+      abilities:[{ id:'checkmate', cd:50, n:3, boss:0.15 }, { id:'stalemate', cd:60, dur:4 }, { id:'zugzwang', cd:40, dur:4, dmg:3000 }] }; } },
   },
   /* ------------------------------------------------------- CHOPSTICKS */
   chopsticks: {
@@ -4591,6 +4592,8 @@ function damage(e, amt, type, tw, o){
   if (e.layers) d *= 1 + 0.1 * e.layers;
   if (e.markMul) d *= e.markMul;
   if (G.board && onDark(e.x, e.y)) d *= G.board.mul;   // a bishop's Colour Complex: pests on the dark squares
+  /* Check: a pest one Chess Set has hit takes more from every other Chess Set for a moment (a discovered attack) */
+  if (tw && tw.type === 'chess'){ if (e.checkT > G.time && e.checkBy !== tw) d *= CHECK_MUL; e.checkT = G.time + CHECK_TIME; e.checkBy = tw; }
   d *= G.admin.dmgMult;
   if (e.plate > 0) return plateSoak(e, d, tw);
   const before = e.hp;
@@ -8409,7 +8412,7 @@ function runMoreAbility(t, ab){
       return true;
     }
     case 'punchdown': return runMixerAbility(t, ab);
-    case 'castle': case 'charge': case 'checkmate': case 'stalemate': return runChessAbility(t, ab);
+    case 'castle': case 'charge': case 'checkmate': case 'stalemate': case 'zugzwang': return runChessAbility(t, ab);
     case 'flurry': case 'fullspin': case 'gravyflood': case 'grandpinch': return runUtensilAbility(t, ab);
     case 'bubblebath': case 'downpour': case 'hydroblast': return runSprayAbility(t, ab);
     case 'valve': case 'mochi': case 'serve': return runRiceAbility(t, ab);
@@ -9368,6 +9371,11 @@ const SLIDE_SETS = {
 };
 const PIECE_GLOW = { pawn:'#fff1cf', rook:'#ff8a5c', bishop:'#ffd166', knight:'#7fe0c8', queen:'#d7a6ff' };
 const KNIGHT_MOVE = SQ * Math.sqrt(5);   // two squares one way and one the other
+const CHECK_MUL = 1.25, CHECK_TIME = 2;   // Check: +25% from the other Chess Sets for 2s
+const PROMO_PER = 40, PROMO_MAX = 4;      // the pawn's ranks
+const OPENING_TIME = 5, OPENING_MUL = 1.4; // the opening: 40% faster for the first 5s of a round
+const OUTPOST_MUL = 1.5;
+function pawnRank(t){ return Math.min(PROMO_MAX, Math.floor((t.kills || 0) / PROMO_PER)); }
 
 /* the dark squares of the kitchen floor */
 function onDark(x, y){ return ((Math.floor(x / SQ) + Math.floor(y / SQ)) & 1) === 1; }
@@ -9469,6 +9477,8 @@ function slideAt(src, tw, a, tg){
 function fireSlide(t, a, id){
   const tg = acquire(t, attackRange(t, a), a, a.mode);
   if (!tg) return false;
+  /* the pawn advances a rank for every PROMO_PER pests the set has cooked: +1 damage a rank */
+  if (a.piece === 'pawn' && !t.paragon){ const r = pawnRank(t); if (r) a = Object.assign({}, a, { dmg: a.dmg + r }); }
   slideAt(t, t, a, tg);
   setAim(t, id, Math.atan2(tg.y - t.y, tg.x - t.x));
   t.fireAnim = 0.2;
@@ -9516,6 +9526,8 @@ function leapTick(L, dt){
 }
 const STOMP_O = {};
 function stomp(x, y, ex, tw){
+  /* Outpost: a knight that lands on a dark square stomps half as hard again */
+  if (onDark(x, y) && !ex.outpost) ex = Object.assign({}, ex, { dmg: ex.dmg * OUTPOST_MUL, bonusBig: (ex.bonusBig || 0) * OUTPOST_MUL, outpost: true });
   const list = query(x, y, ex.r, QK);
   if (list.length > ex.pierce) list.sort((p, q) => ((p.x - x) ** 2 + (p.y - y) ** 2) - ((q.x - x) ** 2 + (q.y - y) ** 2));
   let n = 0;
@@ -9653,6 +9665,8 @@ function chessRefresh(){
   G.board = m > 1 ? { mul: m } : null;
 }
 function chessTick(dt){
+  /* the opening: every set plays its first moves fast */
+  if (G.roundActive && G.roundTime < OPENING_TIME) for (const t of G.towers) if (t.type === 'chess') t.boost.opening = { mult: OPENING_MUL, t: 0.2 };
   for (const e of G.enemies){ if (e.poisonT > 0) e.poisonT -= dt; if (e.brandT > 0) e.brandT -= dt; }
   if (G.leaps.length){ for (const L of G.leaps) if (!L.done) leapTick(L, dt); G.leaps = G.leaps.filter(L => !L.done); }
   if (G.queens.length){ for (const q of G.queens){ if (q.fire > 0) q.fire -= dt; if (!q.done) queenTick(q, dt); } G.queens = G.queens.filter(q => !q.done); }
@@ -9739,6 +9753,15 @@ function runChessAbility(t, ab){
           if (G.vis){ G.fx.push({ k:'ring', x: e.x, y: e.y, r0: e.r, r1: e.r + 40, t:0, life:0.45, c:'#d7a6ff', w:5 }); G.shake = Math.max(G.shake, 0.3); }
         } });
       });
+      Hooks.sfx('ability');
+      return true;
+    }
+    case 'zugzwang': {
+      /* every move is a bad one: the pests on screen have to walk back up the trail */
+      const list = pestsOnScreen().filter(e => !e.air);
+      if (!list.length) return false;
+      for (const e of list){ e.charmT = Math.max(e.charmT || 0, e.boss ? ab.dur * 0.4 : e.big ? ab.dur * 0.7 : ab.dur); if (ab.dmg) damage(e, ab.dmg, 'normal', t, II_HIT); }
+      if (G.vis){ G.fx.push({ k:'flash', c:'rgba(255,209,102,0.22)', t:0, life:0.7 }); for (const e of list.slice(0, 30)) G.fx.push({ k:'ring', x: e.x, y: e.y, r0: e.r, r1: e.r + 18, t: 0, life: 0.4, c: '#ffd166', w: 2 }); }
       Hooks.sfx('ability');
       return true;
     }
@@ -17612,6 +17635,8 @@ const Art = (() => {
       }
       if (e.slipT > 0){ g.strokeStyle = 'rgba(255,255,255,' + (e.slipT * 2).toFixed(3) + ')'; g.lineWidth = 1.6; g.lineCap = 'round'; for (const y of [-e.r * 0.4, e.r * 0.4]){ g.beginPath(); g.moveTo(e.r * 0.9, y); g.lineTo(e.r * 1.9, y); g.stroke(); } }
     }
+    /* in check: a little crown over the pest */
+    if (e.checkT > G.time){ g.save(); g.translate(0, -e.r - 5); g.fillStyle = '#ffd166'; g.strokeStyle = 'rgba(60,40,10,0.8)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-4, 1.5); g.lineTo(-4, -2); g.lineTo(-2, 0); g.lineTo(0, -3); g.lineTo(2, 0); g.lineTo(4, -2); g.lineTo(4, 1.5); g.closePath(); g.fill(); g.stroke(); g.restore(); }
     /* the Queen's poison (a green sheen) and brand (a glowing mark) */
     if (e.poisonT > 0){ ell(g, 0, 0, e.r * 0.9, e.r * 0.72); g.fillStyle = 'rgba(126,217,87,' + (0.18 + 0.1 * Math.sin(t * 6 + e.id)).toFixed(3) + ')'; g.fill(); }
     if (e.brandT > 0){ g.strokeStyle = 'rgba(255,138,61,0.9)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-e.r * 0.35, -e.r * 0.35); g.lineTo(e.r * 0.35, e.r * 0.35); g.moveTo(e.r * 0.35, -e.r * 0.35); g.lineTo(-e.r * 0.35, e.r * 0.35); g.stroke(); }
@@ -22436,6 +22461,7 @@ const Art = (() => {
     void_course: ['#5b2bd9', g => { g.rotate(-0.6); g.fillStyle = 'rgba(215,198,255,0.5)'; g.fillRect(-11, -3.5, 22, 7); g.fillStyle = '#ffffff'; g.fillRect(-11, -1.2, 22, 2.4); circle(g, -5, 0, 3); g.fillStyle = '#1a0b3a'; g.fill(); }],
     void_domain: ['#1a0b3a', g => { g.strokeStyle = '#8b5cf6'; g.lineWidth = 1.4; for (const r of [4, 7, 10]){ circle(g, 0, 0, r); g.stroke(); } g.fillStyle = '#d7c6ff'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('\u221e', 0, 0.5); }],
     checkmate: ['#5b3a8a', g => { g.save(); g.translate(-0.5, 4.5); g.rotate(-1.25); pieceAt(g, 'queen', 0, 7, 0.4, '#f2c14e', { trim: true, gem: true }); g.restore(); g.fillStyle = '#ffffff'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('#', 5.5, -5.5); }],
+    zugzwang: ['#8a6a10', g => { pieceAt(g, 'pawn', 0, 8, 0.5, '#f3e7cb'); g.strokeStyle = '#ffffff'; g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(8, -6); g.lineTo(-6, -6); g.lineTo(-2, -9.5); g.moveTo(-6, -6); g.lineTo(-2, -2.5); g.stroke(); }],
     stalemate: ['#3f6aa0', g => { pieceAt(g, 'pawn', -4.6, 9, 0.46, '#f3e7cb'); pieceAt(g, 'pawn', 4.6, 9, 0.46, CH_EBONY, { out: '#1c110b' }); g.fillStyle = '#ffffff'; g.fillRect(-2.8, -9, 5.6, 1.5); g.fillRect(-2.8, -6, 5.6, 1.5); }],
     market: ['#2a9d8f', g => { g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-9, 4); g.lineTo(-4, -1); g.lineTo(0, 1.5); g.lineTo(7, -6); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(9.5, -8.5); g.lineTo(4, -7); g.lineTo(8, -3); g.closePath(); g.fill(); rr(g, -7, 5, 12, 5, 2.5); fillStroke(g, '#f2c14e', '#a57412', 0.8); }],
     flurry: ['#4f8a2e', g => { g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.3; g.lineCap = 'round'; for (const [y, l] of [[-6, 5], [-1.5, 7], [3, 5]]){ g.beginPath(); g.moveTo(-10.5, y); g.lineTo(-10.5 + l, y); g.stroke(); } chopstick(g, -6, -4, 9.5, -0.9, 2.6, STICK_PAL.bamboo); chopstick(g, -5, 2.4, 9.5, 0.5, 2.6, STICK_PAL.bamboo); star(g, 9.5, -6, 3, '#fffbe6'); star(g, 6, 7, 2.2, '#fffbe6'); }],
@@ -22459,7 +22485,7 @@ const Art = (() => {
     bladestorm:'bladestorm', brioche:'brioche', liquefy:'liquefy', meteor:'meteor', rushhour:'rushhour', pyre:'pyre', inferno:'inferno', deepfry:'deepfry', longnight:'longnight', meltdown:'meltdown',
     supernova:'supernova', avalanche:'avalanche', overmix:'overmix', boil:'boil', pastageddon:'geddon', reaper:'reaper', leviathan:'leviathan', finale:'finale', strafe:'strafe', bombers:'bombers', refill:'refill', marketday:'market',
     smokebomb:'smoke', shadowstrike:'shadow', fanhammer:'hammer', highnoon:'noon', transmute:'transmute', elixir:'elixir', overdrive:'overdrive', megabot:'megabot', stampede:'stampede', feast:'feast', tsunami:'tsunami', kraken:'kraken',
-    castle:'castle', charge:'charge', checkmate:'checkmate', stalemate:'stalemate', flurry:'flurry', fullspin:'fullspin', gravyflood:'gravyflood', grandpinch:'grandpinch', bubblebath:'bubblebath', downpour:'downpour', hydroblast:'hydroblast', valve:'valve', mochi:'mochi', serve:'serve' };
+    castle:'castle', charge:'charge', checkmate:'checkmate', zugzwang:'zugzwang', stalemate:'stalemate', flurry:'flurry', fullspin:'fullspin', gravyflood:'gravyflood', grandpinch:'grandpinch', bubblebath:'bubblebath', downpour:'downpour', hydroblast:'hydroblast', valve:'valve', mochi:'mochi', serve:'serve' };
   const CUSTOM_AB_LOOK = { damage:'burst', burn:'flame', freeze:'snow', stun:'stars', slow:'clock', knock:'swirl', weaken:'crack', strip:'sparkle', bombs:'bomb', strike:'target', speed:'bolt', cash:'coin', lives:'heart' };
   /* which picture an ability uses: built-ins by id, custom ones by their first action */
   function abilityLook(ab){
@@ -32287,6 +32313,14 @@ function buildPanel(t){
   }
   { const gp = gmBuffPanel(t); if (gp) P.append(gp); }
   /* the Chess Set's King */
+  if (t.type === 'chess' && !t.paragon){
+    const r = pawnRank(t), bits = [];
+    if (t.s.atk.main) bits.push('Pawn rank ' + r + ' of ' + PROMO_MAX + ' (+' + r + ' damage)' + (r < PROMO_MAX ? ', next rank at ' + fmt((r + 1) * PROMO_PER) + ' pests cooked' : ''));
+    bits.push('Opening: 40% faster for the first ' + OPENING_TIME + 's of a round');
+    bits.push('Check: pests it hits take 25% more from your other Chess Sets for ' + CHECK_TIME + 's');
+    if (t.s.atk.knight) bits.push('Outpost: landings on dark squares stomp 50% harder');
+    P.append(h('p', { class:'note aim-note chess-note', text: bits.join(' · ') + '.' }));
+  }
   if (t.type === 'chess' && t.s.king) P.append(h('p', { class:'note aim-note', text:'The King: appliances in range attack ' + Math.round(((t.s.buff && t.s.buff.speed) || 1) * 100 - 100) + '% faster' + (t.s.buff && t.s.buff.pierce ? ' and hit ' + t.s.buff.pierce + ' more pest' + (t.s.buff.pierce === 1 ? '' : 's') : '') + (t.s.buff && t.s.buff.camo ? ', and spot ghost pests' : '') + '.' }));
   /* a rice cooker: how far it has cooked, the pots it keeps warm, and opening the lid early */
   if (t.s.atk.main && t.s.atk.main.kind === 'cook'){
@@ -32807,6 +32841,7 @@ function abilityDetails(ab, s){
     case 'castle': text = 'A giant rook rolls down every trail from the pantry back to the entrance, crushing every pest in its way for ' + n(ab.dmg) + ' (' + n(ab.dmg + ab.bonusBig) + ' to vehicles). Small pests are shoved back and stunned for ' + sec(ab.stun) + ', vehicles shoved a little; raccoons and bosses hold their ground.'; break;
     case 'charge': text = 'A troop of knights gallops up every trail from the pantry, trampling every pest in its way for ' + n(ab.dmg) + ' (' + n(ab.dmg + ab.bonusBig) + ' to vehicles). Small pests are knocked back and stunned for ' + sec(ab.stun) + '.'; break;
     case 'checkmate': text = 'The ' + n(ab.n) + ' toughest vehicles on screen are checkmated: off the board for good, raccoons included, though whatever is inside still spills out. A boss is put in check instead: it loses ' + Math.round(ab.boss * 100) + '% of its health and is stunned for 2s.'; break;
+    case 'zugzwang': text = 'Every move is a bad one: every pest on screen has to walk back up the trail for ' + sec(ab.dur) + ' (vehicles a little less, bosses less still)' + (ab.dmg ? ' and takes ' + n(ab.dmg) : '') + '.'; break;
     case 'stalemate': text = 'Nobody has a move: every pest on screen stops where it stands for ' + sec(ab.dur) + ' (bosses ' + sec(ab.dur * 0.4) + ').'; break;
     case 'flurry': text = 'Every attack these chopsticks make, pinches and flicks alike, comes ' + n(ab.mult) + '× as fast for ' + sec(ab.dur) + '.'; break;
     case 'fullspin': text = 'The board spins flat out: everything riding it attacks ' + n(ab.mult) + '× as fast for ' + sec(ab.dur) + '. Needs at least one appliance on top.'; break;
@@ -32968,7 +33003,7 @@ function abilityAim(t, ab){
     case 'feast': case 'kraken': { A.marks = toughestN(ab.n || 3, onMap().filter(e => e.big)); A.hooks = ab.id === 'kraken'; A.live = A.marks.length > 0; break; }
     case 'castle': case 'charge': A.trail = true; A.live = onMap().length > 0; break;
     case 'checkmate': { A.marks = toughestN(ab.n || 3, onMap().filter(e => e.big)); A.live = A.marks.length > 0; break; }
-    case 'stalemate': A.screen = true; A.live = onMap().length > 0; break;
+    case 'stalemate': case 'zugzwang': A.screen = true; A.live = onMap().length > 0; break;
     case 'flurry': A.towers = [t]; A.live = onMap().length > 0; break;
     case 'fullspin': A.towers = ridersOf(t); A.rings.push({ x: t.x, y: t.y, r: t.size * 1.3, soft: true }); A.live = A.towers.length > 0; break;
     case 'valve': case 'serve': { A.rings.push({ x: t.x, y: t.y, r: t.s.range }); A.live = onMap().some(e => !(e.burrowT > 0) && Math.hypot(e.x - t.x, e.y - t.y) <= t.s.range + e.r) || ab.id === 'serve'; break; }

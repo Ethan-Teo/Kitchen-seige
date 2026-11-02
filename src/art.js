@@ -647,6 +647,8 @@ const Art = (() => {
       }
       if (e.slipT > 0){ g.strokeStyle = 'rgba(255,255,255,' + (e.slipT * 2).toFixed(3) + ')'; g.lineWidth = 1.6; g.lineCap = 'round'; for (const y of [-e.r * 0.4, e.r * 0.4]){ g.beginPath(); g.moveTo(e.r * 0.9, y); g.lineTo(e.r * 1.9, y); g.stroke(); } }
     }
+    /* in check: a little crown over the pest */
+    if (e.checkT > G.time){ g.save(); g.translate(0, -e.r - 5); g.fillStyle = '#ffd166'; g.strokeStyle = 'rgba(60,40,10,0.8)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-4, 1.5); g.lineTo(-4, -2); g.lineTo(-2, 0); g.lineTo(0, -3); g.lineTo(2, 0); g.lineTo(4, -2); g.lineTo(4, 1.5); g.closePath(); g.fill(); g.stroke(); g.restore(); }
     /* the Queen's poison (a green sheen) and brand (a glowing mark) */
     if (e.poisonT > 0){ ell(g, 0, 0, e.r * 0.9, e.r * 0.72); g.fillStyle = 'rgba(126,217,87,' + (0.18 + 0.1 * Math.sin(t * 6 + e.id)).toFixed(3) + ')'; g.fill(); }
     if (e.brandT > 0){ g.strokeStyle = 'rgba(255,138,61,0.9)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-e.r * 0.35, -e.r * 0.35); g.lineTo(e.r * 0.35, e.r * 0.35); g.moveTo(e.r * 0.35, -e.r * 0.35); g.lineTo(-e.r * 0.35, e.r * 0.35); g.stroke(); }
@@ -5471,6 +5473,7 @@ const Art = (() => {
     void_course: ['#5b2bd9', g => { g.rotate(-0.6); g.fillStyle = 'rgba(215,198,255,0.5)'; g.fillRect(-11, -3.5, 22, 7); g.fillStyle = '#ffffff'; g.fillRect(-11, -1.2, 22, 2.4); circle(g, -5, 0, 3); g.fillStyle = '#1a0b3a'; g.fill(); }],
     void_domain: ['#1a0b3a', g => { g.strokeStyle = '#8b5cf6'; g.lineWidth = 1.4; for (const r of [4, 7, 10]){ circle(g, 0, 0, r); g.stroke(); } g.fillStyle = '#d7c6ff'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('\u221e', 0, 0.5); }],
     checkmate: ['#5b3a8a', g => { g.save(); g.translate(-0.5, 4.5); g.rotate(-1.25); pieceAt(g, 'queen', 0, 7, 0.4, '#f2c14e', { trim: true, gem: true }); g.restore(); g.fillStyle = '#ffffff'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('#', 5.5, -5.5); }],
+    zugzwang: ['#8a6a10', g => { pieceAt(g, 'pawn', 0, 8, 0.5, '#f3e7cb'); g.strokeStyle = '#ffffff'; g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(8, -6); g.lineTo(-6, -6); g.lineTo(-2, -9.5); g.moveTo(-6, -6); g.lineTo(-2, -2.5); g.stroke(); }],
     stalemate: ['#3f6aa0', g => { pieceAt(g, 'pawn', -4.6, 9, 0.46, '#f3e7cb'); pieceAt(g, 'pawn', 4.6, 9, 0.46, CH_EBONY, { out: '#1c110b' }); g.fillStyle = '#ffffff'; g.fillRect(-2.8, -9, 5.6, 1.5); g.fillRect(-2.8, -6, 5.6, 1.5); }],
     market: ['#2a9d8f', g => { g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-9, 4); g.lineTo(-4, -1); g.lineTo(0, 1.5); g.lineTo(7, -6); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(9.5, -8.5); g.lineTo(4, -7); g.lineTo(8, -3); g.closePath(); g.fill(); rr(g, -7, 5, 12, 5, 2.5); fillStroke(g, '#f2c14e', '#a57412', 0.8); }],
     flurry: ['#4f8a2e', g => { g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.3; g.lineCap = 'round'; for (const [y, l] of [[-6, 5], [-1.5, 7], [3, 5]]){ g.beginPath(); g.moveTo(-10.5, y); g.lineTo(-10.5 + l, y); g.stroke(); } chopstick(g, -6, -4, 9.5, -0.9, 2.6, STICK_PAL.bamboo); chopstick(g, -5, 2.4, 9.5, 0.5, 2.6, STICK_PAL.bamboo); star(g, 9.5, -6, 3, '#fffbe6'); star(g, 6, 7, 2.2, '#fffbe6'); }],
@@ -5494,7 +5497,7 @@ const Art = (() => {
     bladestorm:'bladestorm', brioche:'brioche', liquefy:'liquefy', meteor:'meteor', rushhour:'rushhour', pyre:'pyre', inferno:'inferno', deepfry:'deepfry', longnight:'longnight', meltdown:'meltdown',
     supernova:'supernova', avalanche:'avalanche', overmix:'overmix', boil:'boil', pastageddon:'geddon', reaper:'reaper', leviathan:'leviathan', finale:'finale', strafe:'strafe', bombers:'bombers', refill:'refill', marketday:'market',
     smokebomb:'smoke', shadowstrike:'shadow', fanhammer:'hammer', highnoon:'noon', transmute:'transmute', elixir:'elixir', overdrive:'overdrive', megabot:'megabot', stampede:'stampede', feast:'feast', tsunami:'tsunami', kraken:'kraken',
-    castle:'castle', charge:'charge', checkmate:'checkmate', stalemate:'stalemate', flurry:'flurry', fullspin:'fullspin', gravyflood:'gravyflood', grandpinch:'grandpinch', bubblebath:'bubblebath', downpour:'downpour', hydroblast:'hydroblast', valve:'valve', mochi:'mochi', serve:'serve' };
+    castle:'castle', charge:'charge', checkmate:'checkmate', zugzwang:'zugzwang', stalemate:'stalemate', flurry:'flurry', fullspin:'fullspin', gravyflood:'gravyflood', grandpinch:'grandpinch', bubblebath:'bubblebath', downpour:'downpour', hydroblast:'hydroblast', valve:'valve', mochi:'mochi', serve:'serve' };
   const CUSTOM_AB_LOOK = { damage:'burst', burn:'flame', freeze:'snow', stun:'stars', slow:'clock', knock:'swirl', weaken:'crack', strip:'sparkle', bombs:'bomb', strike:'target', speed:'bolt', cash:'coin', lives:'heart' };
   /* which picture an ability uses: built-ins by id, custom ones by their first action */
   function abilityLook(ab){

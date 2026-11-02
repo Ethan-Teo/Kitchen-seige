@@ -177,6 +177,7 @@ const ABILITIES = {
   tsunami:   { name:'Tsunami',           desc:'A great wave washes every pest back up the trail and freezes it.' },
   kraken:    { name:'Release the Kraken', desc:'The kraken drags the toughest vehicles under for good.' },
   checkmate: { name:'Checkmate',         desc:'The toughest vehicles on screen are checkmated, off the board for good. A boss is put in check instead.' },
+  zugzwang:  { name:'Zugzwang',          desc:'Every move is a bad one: the pests on screen have to walk back up the trail for a few seconds.' },
   stalemate: { name:'Stalemate',         desc:'Nobody can move: every pest on the map stops where it stands for a few seconds.' },
   grandpinch:{ name:'Grand Pinch',       desc:'The toughest pests on screen, vehicles included, are lifted and carried back to the entrance. Bosses are held for a moment.' },
 };
@@ -1155,7 +1156,7 @@ const TOWERS = {
   /* --------------------------------------------------------- CHESS SET */
   chess: {
     name:'Chess Set', cost:325, size:17, hot:'↵', code:'Enter', faction:'special',
-    blurb:'A pawn on a corner of a chess board. Pawns take on the diagonal: it jabs one pest a square off it, but it hits harder than any other first piece. Promote it to a Rook that sweeps rows and columns, a Bishop that sweeps diagonals, or a Knight that leaps onto pests in an L.',
+    blurb:'A pawn on a corner of a chess board. Pawns take on the diagonal: it jabs one pest a square off it, but it hits harder than any other first piece, and it is promoted a rank (+1 damage) for every 40 pests the set cooks. Every Chess Set plays a quick opening (40% faster for the first 5s of a round), and puts the pests it hits in check: they take 25% more from your other Chess Sets. Promote it to a Rook that sweeps rows and columns, a Bishop that sweeps diagonals, or a Knight that leaps onto pests in an L.',
     base:{ range:130, atk:{ main:{ kind:'slide', dirs:'pawn', rate:1.05, dmg:4, pierce:1, reach:32, width:20, type:'normal', piece:'pawn' } } },
     finish:s=>chessFinish(s),
     paths:[
@@ -1170,11 +1171,11 @@ const TOWERS = {
         { name:'Bishop', cost:300, desc:'Promotes the pawn to a bishop (or sets one beside its other piece). Every 0.75s it slides along a diagonal through a pest, whichever catches more, hitting up to 5 pests in line for 2 damage.', apply:s=>{ s.atk.bishop = { kind:'slide', dirs:'bishop', rate:0.75, dmg:2, pierce:5, reach:100, width:24, type:'normal', piece:'bishop' }; } },
         { name:'Fianchetto', cost:450, desc:'Spots ghost pests, +15% range, and its diagonals reach twice as far.', apply:s=>{ s.camo = true; s.range *= 1.15; s.atk.bishop.reach *= 2; } },
         { name:'Bishop Pair', cost:1400, desc:'Two bishops, one for each colour: it slides along both diagonals at once. +1 damage, 2 more pests a line, and 15% faster.', apply:s=>{ const b=s.atk.bishop; b.cross = true; b.dmg += 1; b.pierce += 2; b.rate /= 1.15; } },
-        { name:'Long Diagonal', cost:4800, desc:'Diagonals cross the whole kitchen and bounce off its walls twice: 8 damage (+8 to vehicles) to up to 16 pests a line.', apply:s=>{ const b=s.atk.bishop; b.full = true; b.bounce = 2; b.dmg = 8; b.bonusBig = 8; b.pierce = 16; } },
-        { name:'Colour Complex', cost:32000, desc:'The kitchen floor becomes its board: every pest standing on a dark square takes 35% more damage from everything. Diagonals deal 26 (+140 to vehicles) to 30 pests a line, bounce four times and come 60% faster. A Queen joins the bishops: every 0.6s she strikes every pest in range with an element in turn for 30: poison, brand, lightning or ice.', apply:s=>{ s.atk.queen = { kind:'elements', rate:0.6, dmg:30, pierce:40, poison:20, brand:15, ice:0.8, bolt:3, type:'normal', piece:'queen' }; const b=s.atk.bishop; b.dmg = 26; b.bonusBig = 140; b.bounce = 4; b.pierce = 30; b.rate /= 1.6; s.board = { mul:1.35 }; } },
+        { name:'Long Diagonal', cost:4800, desc:'Diagonals cross the whole kitchen and bounce off its walls twice: 8 damage (+8 to vehicles) to up to 16 pests a line. Ability: Zugzwang, every pest on screen has to walk back up the trail for 2.5s (vehicles and bosses for less).', apply:s=>{ s.abilities.push({ id:'zugzwang', cd:45, dur:2.5, dmg:0 }); const b=s.atk.bishop; b.full = true; b.bounce = 2; b.dmg = 8; b.bonusBig = 8; b.pierce = 16; } },
+        { name:'Colour Complex', cost:32000, desc:'The kitchen floor becomes its board: every pest standing on a dark square takes 35% more damage from everything. Diagonals deal 26 (+140 to vehicles) to 30 pests a line, bounce four times and come 60% faster. A Queen joins the bishops: every 0.6s she strikes every pest in range with an element in turn for 30: poison, brand, lightning or ice. Zugzwang lasts 4s and hits for 300.', apply:s=>{ const zz=s.abilities.find(x=>x.id==='zugzwang'); if (zz){ zz.dur = 4; zz.dmg = 300; } s.atk.queen = { kind:'elements', rate:0.6, dmg:30, pierce:40, poison:20, brand:15, ice:0.8, bolt:3, type:'normal', piece:'queen' }; const b=s.atk.bishop; b.dmg = 26; b.bonusBig = 140; b.bounce = 4; b.pierce = 30; b.rate /= 1.6; s.board = { mul:1.35 }; } },
       ]},
       { name:'Knight', ups:[
-        { name:'Knight', cost:450, desc:'Promotes the pawn to a knight (or sets one beside its other piece). Every 0.8s it leaps onto a pest in an L, jumping over everything in its way, and stomps up to 8 pests where it lands for 2 damage.', apply:s=>{ s.atk.knight = { kind:'leap', rate:0.8, travel:0.36, hopTime:0.24, hop:110, max:3, impact:{ r:30, dmg:2, pierce:8, type:'normal' }, piece:'knight' }; } },
+        { name:'Knight', cost:450, desc:'Promotes the pawn to a knight (or sets one beside its other piece). Every 0.8s it leaps onto a pest in an L (landing on a dark square, an outpost, stomps 50% harder), jumping over everything in its way, and stomps up to 8 pests where it lands for 2 damage.', apply:s=>{ s.atk.knight = { kind:'leap', rate:0.8, travel:0.36, hopTime:0.24, hop:110, max:3, impact:{ r:30, dmg:2, pierce:8, type:'normal' }, piece:'knight' }; } },
         { name:'Fork', cost:550, desc:'Every landing forks the 2 toughest pests within 90 px: each takes 6 more (+4 to vehicles), through any shell.', apply:s=>{ s.atk.knight.fork = { n:2, r:90, dmg:6, bonusBig:4, type:'normal', ignoreImmune:true }; } },
         { name:'Knight’s Tour', cost:1900, desc:'After it lands it leaps on to another pest a knight’s move away, up to 3 more times, never landing on the same pest twice. Stomps hit 10 pests for 3.', apply:s=>{ const k=s.atk.knight; k.tour = 3; Object.assign(k.impact, { dmg:3, pierce:10, r:34 }); } },
         { name:'Cavalry', cost:6200, desc:'Stomps hit for 4 (+12 to vehicles) and stun small pests briefly, forks for 12 (+30 to vehicles). Ability: Cavalry Charge, a troop of knights gallops up every trail from the pantry, trampling every pest in its way for 60 (300 to vehicles) and knocking small pests back.', apply:s=>{ const k=s.atk.knight; Object.assign(k.impact, { dmg:4, bonusBig:12, stun:0.25 }); if (k.fork) Object.assign(k.fork, { dmg:12, bonusBig:30 }); s.abilities.push({ id:'charge', cd:40, dmg:60, bonusBig:240, push:70, bigPush:20, stun:0.6 }); } },
@@ -1189,7 +1190,7 @@ const TOWERS = {
       }, board:{ mul: 1.5 + dd * 0.025 },
       pawns:{ every:2.5, cap:10, pierce:25+dd, speed:85, max:4, life:20, hit:{ dmg:40+dd*4, bonusBig:Math.round((120+dd*12)*big), type:'normal', ignoreImmune:true },
         queen:{ kind:'slide', dirs:'queen', cross:true, full:true, rate:0.7, range:240, dmg:30+dd*3, pierce:30, width:24, bonusBig:Math.round((120+dd*12)*big), type:'normal', ignoreImmune:true, piece:'queen' } },
-      abilities:[{ id:'checkmate', cd:50, n:3, boss:0.15 }, { id:'stalemate', cd:60, dur:4 }] }; } },
+      abilities:[{ id:'checkmate', cd:50, n:3, boss:0.15 }, { id:'stalemate', cd:60, dur:4 }, { id:'zugzwang', cd:40, dur:4, dmg:3000 }] }; } },
   },
   /* ------------------------------------------------------- CHOPSTICKS */
   chopsticks: {

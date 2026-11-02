@@ -714,7 +714,7 @@ function runMoreAbility(t, ab){
       return true;
     }
     case 'punchdown': return runMixerAbility(t, ab);
-    case 'castle': case 'charge': case 'checkmate': case 'stalemate': return runChessAbility(t, ab);
+    case 'castle': case 'charge': case 'checkmate': case 'stalemate': case 'zugzwang': return runChessAbility(t, ab);
     case 'flurry': case 'fullspin': case 'gravyflood': case 'grandpinch': return runUtensilAbility(t, ab);
     case 'bubblebath': case 'downpour': case 'hydroblast': return runSprayAbility(t, ab);
     case 'valve': case 'mochi': case 'serve': return runRiceAbility(t, ab);

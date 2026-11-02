@@ -29,6 +29,11 @@ const SLIDE_SETS = {
 };
 const PIECE_GLOW = { pawn:'#fff1cf', rook:'#ff8a5c', bishop:'#ffd166', knight:'#7fe0c8', queen:'#d7a6ff' };
 const KNIGHT_MOVE = SQ * Math.sqrt(5);   // two squares one way and one the other
+const CHECK_MUL = 1.25, CHECK_TIME = 2;   // Check: +25% from the other Chess Sets for 2s
+const PROMO_PER = 40, PROMO_MAX = 4;      // the pawn's ranks
+const OPENING_TIME = 5, OPENING_MUL = 1.4; // the opening: 40% faster for the first 5s of a round
+const OUTPOST_MUL = 1.5;
+function pawnRank(t){ return Math.min(PROMO_MAX, Math.floor((t.kills || 0) / PROMO_PER)); }
 
 /* the dark squares of the kitchen floor */
 function onDark(x, y){ return ((Math.floor(x / SQ) + Math.floor(y / SQ)) & 1) === 1; }
@@ -130,6 +135,8 @@ function slideAt(src, tw, a, tg){
 function fireSlide(t, a, id){
   const tg = acquire(t, attackRange(t, a), a, a.mode);
   if (!tg) return false;
+  /* the pawn advances a rank for every PROMO_PER pests the set has cooked: +1 damage a rank */
+  if (a.piece === 'pawn' && !t.paragon){ const r = pawnRank(t); if (r) a = Object.assign({}, a, { dmg: a.dmg + r }); }
   slideAt(t, t, a, tg);
   setAim(t, id, Math.atan2(tg.y - t.y, tg.x - t.x));
   t.fireAnim = 0.2;
@@ -177,6 +184,8 @@ function leapTick(L, dt){
 }
 const STOMP_O = {};
 function stomp(x, y, ex, tw){
+  /* Outpost: a knight that lands on a dark square stomps half as hard again */
+  if (onDark(x, y) && !ex.outpost) ex = Object.assign({}, ex, { dmg: ex.dmg * OUTPOST_MUL, bonusBig: (ex.bonusBig || 0) * OUTPOST_MUL, outpost: true });
   const list = query(x, y, ex.r, QK);
   if (list.length > ex.pierce) list.sort((p, q) => ((p.x - x) ** 2 + (p.y - y) ** 2) - ((q.x - x) ** 2 + (q.y - y) ** 2));
   let n = 0;
@@ -314,6 +323,8 @@ function chessRefresh(){
   G.board = m > 1 ? { mul: m } : null;
 }
 function chessTick(dt){
+  /* the opening: every set plays its first moves fast */
+  if (G.roundActive && G.roundTime < OPENING_TIME) for (const t of G.towers) if (t.type === 'chess') t.boost.opening = { mult: OPENING_MUL, t: 0.2 };
   for (const e of G.enemies){ if (e.poisonT > 0) e.poisonT -= dt; if (e.brandT > 0) e.brandT -= dt; }
   if (G.leaps.length){ for (const L of G.leaps) if (!L.done) leapTick(L, dt); G.leaps = G.leaps.filter(L => !L.done); }
   if (G.queens.length){ for (const q of G.queens){ if (q.fire > 0) q.fire -= dt; if (!q.done) queenTick(q, dt); } G.queens = G.queens.filter(q => !q.done); }
@@ -400,6 +411,15 @@ function runChessAbility(t, ab){
           if (G.vis){ G.fx.push({ k:'ring', x: e.x, y: e.y, r0: e.r, r1: e.r + 40, t:0, life:0.45, c:'#d7a6ff', w:5 }); G.shake = Math.max(G.shake, 0.3); }
         } });
       });
+      Hooks.sfx('ability');
+      return true;
+    }
+    case 'zugzwang': {
+      /* every move is a bad one: the pests on screen have to walk back up the trail */
+      const list = pestsOnScreen().filter(e => !e.air);
+      if (!list.length) return false;
+      for (const e of list){ e.charmT = Math.max(e.charmT || 0, e.boss ? ab.dur * 0.4 : e.big ? ab.dur * 0.7 : ab.dur); if (ab.dmg) damage(e, ab.dmg, 'normal', t, II_HIT); }
+      if (G.vis){ G.fx.push({ k:'flash', c:'rgba(255,209,102,0.22)', t:0, life:0.7 }); for (const e of list.slice(0, 30)) G.fx.push({ k:'ring', x: e.x, y: e.y, r0: e.r, r1: e.r + 18, t: 0, life: 0.4, c: '#ffd166', w: 2 }); }
       Hooks.sfx('ability');
       return true;
     }

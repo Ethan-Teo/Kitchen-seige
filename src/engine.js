@@ -1053,6 +1053,8 @@ function damage(e, amt, type, tw, o){
   if (e.layers) d *= 1 + 0.1 * e.layers;
   if (e.markMul) d *= e.markMul;
   if (G.board && onDark(e.x, e.y)) d *= G.board.mul;   // a bishop's Colour Complex: pests on the dark squares
+  /* Check: a pest one Chess Set has hit takes more from every other Chess Set for a moment (a discovered attack) */
+  if (tw && tw.type === 'chess'){ if (e.checkT > G.time && e.checkBy !== tw) d *= CHECK_MUL; e.checkT = G.time + CHECK_TIME; e.checkBy = tw; }
   d *= G.admin.dmgMult;
   if (e.plate > 0) return plateSoak(e, d, tw);
   const before = e.hp;

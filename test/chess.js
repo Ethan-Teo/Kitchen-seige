@@ -233,6 +233,64 @@ for (let i = 0; i < 4; i++){ E.chessFire(t, q, 'queen'); seen.add(t.elNow.join()
 ok(seen.size === 4, 'she casts one element at a time, in turn: ' + [...seen].join(' · '));
 ok(vic.some(e => e.burn) && vic.some(e => e.vulnT > 0) && vic.some(e => e.freezeT > 0) && hurt(tough), 'poison burns, brand marks, ice freezes, lightning strikes the toughest');
 
+
+/* ---- more chess: promotion, the opening, check, outposts, zugzwang ---- */
+fresh(10);
+t = put('chess', 330, 330);
+ok(E.pawnRank(t) === 0, 'a new pawn is rank 0');
+t.kills = 85;
+ok(E.pawnRank(t) === 2, 'every 40 pests cooked promote it a rank');
+t.kills = 1000;
+ok(E.pawnRank(t) === 4, 'up to rank 4');
+{
+  const e = pin('ant', t.x + 26, t.y - 26, 1000);
+  E.gridBuild();
+  t.cd = {}; E.chessFire(t, t.s.atk.main, 'main');
+  ok(Math.abs((1000 - e.hp) - (t.s.atk.main.dmg + 4)) < 1e-6, 'and each rank adds 1 to its jab (' + (1000 - e.hp) + ')');
+}
+/* the opening */
+fresh(10);
+t = put('chess', 330, 330);
+liveRound(); G.spawn[0].count = 99; G.spawn[0].start = 1e6; G.roundTime = 1; E.step(E.DT);
+ok(t.boost.opening && t.boost.opening.mult === 1.4, 'the opening: 40% faster for the first seconds of a round');
+G.roundTime = 6; for (let i = 0; i < 20; i++) E.step(E.DT);
+ok(!t.boost.opening, 'then back to normal');
+/* check: a second set's hits land harder */
+fresh(10);
+const cs1 = put('chess', 300, 330), cs2 = put('chess', 420, 330);
+const ck = pin('ant', 360, 300, 1e5);
+E.damage(ck, 10, 'normal', cs1, null);
+ok(ck.checkT > G.time && ck.checkBy === cs1, 'a hit from a Chess Set puts the pest in check');
+const h0 = ck.hp; E.damage(ck, 10, 'normal', cs1, null);
+ok(Math.abs((h0 - ck.hp) - 10) < 1e-6, 'the same set gets no bonus');
+const h1 = ck.hp; E.damage(ck, 10, 'normal', cs2, null);
+ok(Math.abs((h1 - ck.hp) - 12.5) < 1e-6, 'another Chess Set hits it 25% harder (' + (h1 - ck.hp) + ')');
+const kn2 = put('knife', 360, 400); const h2 = ck.hp; E.damage(ck, 10, 'normal', kn2, null);
+ok(Math.abs((h2 - ck.hp) - 10) < 1e-6, 'other appliances get no check bonus');
+/* outposts */
+fresh(10);
+t = put('chess', 330, 330, [0, 0, 1]);
+{
+  const sq = E.SQ || 40, base = 2 * sq * 3 + sq / 2;
+  const lx = base, ly = base, darkX = base + sq, darkY = base;   // a light square and the dark one beside it
+  const eD = pin('ant', darkX, darkY, 1000), eL = pin('ant', lx, ly, 1000);
+  E.gridBuild();
+  E.stomp(darkX, darkY, { r: 20, dmg: 10, pierce: 4, type:'normal' }, t);
+  E.stomp(eL.x, eL.y, { r: 20, dmg: 10, pierce: 4, type:'normal' }, t);
+  ok(E.onDark(darkX, darkY) && !E.onDark(eL.x, eL.y) && (1000 - eD.hp) > (1000 - eL.hp) * 1.4, 'Outpost: a knight landing on a dark square stomps 50% harder (' + (1000 - eD.hp) + ' vs ' + (1000 - eL.hp) + ')');
+}
+/* zugzwang */
+fresh(20);
+t = put('chess', 330, 330, [0, 4, 0]);
+E.Admin.resetCooldowns();
+liveRound();
+const zz = [];
+for (let i = 0; i < 5; i++){ const e = at('ant', 300 + i * 30); e.hp = e.maxHp = 1e5; zz.push(e); }
+const zd = zz.map(e => e.d);
+ok(E.useAbility('zugzwang'), 'Long Diagonal brings Zugzwang');
+run(1);
+ok(zz.every((e, i) => e.d < zd[i]), 'and every pest has to walk back up the trail');
+
 /* ---- a real round, every path ---- */
 let crash = null;
 for (const up of [[0, 0, 0], [5, 2, 0], [2, 5, 0], [0, 2, 5]]){
