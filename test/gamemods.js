@@ -111,5 +111,36 @@ ok(E.codeKind(code) === 'mod' && E.galleryGet(code).added === 1, 'mod codes work
   E.sellTower(kk);
   ok(E.gmBuffHolders(7).length === 0 && !E.buyGameBuff(7, G.towers[0]).ok, 'a sold God Boost is gone for good');
 }
+
+/* ---- every example mod plays ---- */
+for (const id of E.gameModsOn()) E.setGameModOn(id, false);
+{
+  let crash = null;
+  for (const k of Object.keys(E.GM_PRESETS)){
+    const mid = E.saveGameMod(Object.assign(E.defaultGameMod(), JSON.parse(JSON.stringify(E.GM_PRESETS[k]))));
+    if (!mid){ crash = k + ': could not save'; break; }
+    E.setGameModOn(mid, true);
+    try {
+      E.newGame('block', 'medium', false);
+      if (!G.mods) throw new Error('no mods in the game');
+      const type = E.canBuild('knife') ? 'knife' : 'chess';
+      G.cash = Math.max(G.cash, 5000);
+      E.placeTower(type, ...spot(type));
+      E.startRound(); for (let n = 0; n < 60 * 20 && G.roundActive && !G.over; n++) E.step(E.DT);
+    } catch (e) { crash = k + ': ' + e.stack; }
+    E.setGameModOn(mid, false); E.deleteGameMod(mid);
+    if (crash) break;
+  }
+  ok(!crash, 'every example mod starts a game and plays a round' + (crash ? ' — ' + crash : ''));
+}
+{
+  const cc = E.cleanGameMod(E.GM_PRESETS.chessclub);
+  ok(cc.towers.chess && cc.towers.chess.dmg === 1.5 && E.BASE_TOWER_ORDER.filter(t => !X.TOWERS[t].hero && !X.TOWERS[t].custom && t !== 'chess' && X.TOWERS[t].faction).every(t => cc.towers[t] && cc.towers[t].ban), 'Chess Club bans every appliance but the Chess Set');
+  const bb = E.cleanGameMod(E.GM_PRESETS.bosses);
+  ok(Object.keys(bb.pests).length === 13 && bb.pests.phantom.hp === 3, 'Boss Brawl toughens all 13 bosses');
+  const pu = E.cleanGameMod(E.GM_PRESETS.purist);
+  ok(pu.flags.noAbilities && pu.flags.noSell && pu.flags.noPowers && pu.rules.lives === 150, 'Purist: no abilities, selling or powers');
+  ok(E.cleanGameMod(E.GM_PRESETS.cheapbuffs).buffs.length === 5, 'Pocket Buffs has five buffs');
+}
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);

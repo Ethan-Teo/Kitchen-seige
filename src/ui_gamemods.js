@@ -23,11 +23,11 @@ function showMods(back){
         h('button', { class:'btn btn-small', onclick: () => confirmBox('Delete ' + m.name + '?', 'The mod is gone for good. Saved games that used it keep their copy.', 'Delete', () => { deleteGameMod(id); showMods(back); }, () => showMods(back)) }, 'Delete'))));
   }
   const paste = h('textarea', { class:'gal-paste', rows: 2, placeholder:'Paste a mod code (KSX1:…)', 'aria-label':'Mod code' });
-  const presets = h('div', { class:'gm-presets' }, Object.keys(GM_PRESETS).map(k => h('button', { class:'btn btn-small', title: GM_PRESETS[k].blurb, onclick: () => {
+  const presets = h('div', { class:'gm-presets' }, Object.keys(GM_PRESETS).map(k => h('button', { class:'gm-preset', 'data-preset': k, title: GM_PRESETS[k].blurb, onclick: () => {
     const id = saveGameMod(Object.assign(defaultGameMod(), JSON.parse(JSON.stringify(GM_PRESETS[k]))));
     if (!id){ toast('You have ' + GMOD_MAX + ' mods already.', 'warn'); return; }
     Sfx.play('upgrade'); showModEditor(id, () => showMods(back));
-  } }, GM_PRESETS[k].name)));
+  } }, h('b', { text: GM_PRESETS[k].name }), h('span', { text: GM_PRESETS[k].blurb }))));
   const n = on.size;
   modal({ title:'Mods', lead:'Mods change the rules of your games: prices, damage, pest health and speed, starting cash and lives, banned appliances and more. Switch mods on here and they apply to every new ordinary game (not dailies, events, expeditions or the Tasting Menu). Modded games earn no medals, Dough, mastery XP or achievements.', wide:true, cls:'gamemods',
     content:[h('p', { class:'gm-status' + (n ? ' on' : ''), text: n ? n + (n === 1 ? ' mod is' : ' mods are') + ' on: ' + gameModsOn().map(id => gameModById(id).name).join(', ') + '.' : 'No mods are on: games play as normal.' }), list,

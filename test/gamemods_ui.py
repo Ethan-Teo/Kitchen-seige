@@ -52,7 +52,7 @@ async def main():
         await page.evaluate("exitToMenu()"); await page.wait_for_timeout(300)
         # examples and codes
         await page.click('#btn-mods'); await page.wait_for_timeout(300)
-        await page.click('.gm-presets button:has-text("Glass Cannons")'); await page.wait_for_timeout(300)
+        await page.click('.gm-presets .gm-preset:has-text("Glass Cannons")'); await page.wait_for_timeout(300)
         check(await page.evaluate("document.querySelector('.modal h2').textContent") == 'Edit mod', 'an example opens in the editor')
         await page.click('.modal .acts button:has-text("Back")'); await page.wait_for_timeout(300)
         code = await page.evaluate("gameModCode(gameModById(gameModList()[0]))")

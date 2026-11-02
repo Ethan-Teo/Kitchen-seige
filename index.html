@@ -1588,7 +1588,11 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .gm-row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px;border-radius:14px;background:var(--enamel-2);border:2px solid var(--enamel-3)}
 .gm-row.on{border-color:#9b4fd1;background:#f6effc}
 .gm-txt{display:flex;flex-direction:column;gap:2px;min-width:0}.gm-txt b{font-size:16px}.gm-txt span{font-size:13px;color:var(--ink-2)}.gm-txt small{font-size:12px;color:var(--ink-3)}
-.gm-presets{display:flex;flex-wrap:wrap;gap:6px}
+.gm-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;max-height:260px;overflow-y:auto;padding:2px}
+.gm-preset{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid var(--enamel-3);background:var(--enamel-2);color:var(--ink);font:inherit;cursor:pointer;min-width:0}
+.gm-preset b{font-size:13px}
+.gm-preset span{font-size:11.5px;color:var(--ink-2);line-height:1.3}
+.gm-preset:hover,.gm-preset:focus-visible{border-color:var(--mint);box-shadow:0 0 0 2px var(--mint);outline:none}
 .gm-h{font-family:var(--font-ui);font-size:18px;letter-spacing:.05em;text-transform:uppercase;margin-top:6px}
 .gm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .gm-meta{grid-template-columns:1fr 1fr 2fr}
@@ -13506,6 +13510,28 @@ const GM_PRESETS = {
   basics: { name:'Back to Basics', blurb:'Upgrades stop at tier 3, no abilities, and you start rich.', rules:{ maxTier:3, cash:3000 }, flags:{ noAbilities:true } },
   knives: { name:'Knife Party', blurb:'Knife Blocks are cheap and deadly; nothing else is half as good.', towers:{ knife:{ dmg:3, rate:1.5, cost:0.5 }, all:{ dmg:0.5 } } },
   marathon:{ name:'Marathon', blurb:'Win on round 100 with 500 lives.', rules:{ win:100, lives:500 } },
+  chessclub:{ name:'Chess Club', blurb:'The Chess Set is the only appliance in the shop, and it is a little cheaper and stronger. Head chefs still help.', towers: Object.assign(Object.fromEntries(['knife','toaster','blender','dish','grill','fryer','freezer','micro','siphon','oven','mixer','pasta','gatling','boat','sub','heli','saucer','espresso','bread','mandoline','caddy','saucepan','bot','pets','lobster','chopsticks','susan','spray','rice'].map(k => [k, { ban:true }])), { chess:{ dmg:1.5, cost:0.75 } }) },
+  ironchef:{ name:'Iron Chef', blurb:'One life. One leak and it is over. You start with extra cash to get set up.', rules:{ lives:1, cash:1500 } },
+  zen:    { name:'Zen Kitchen', blurb:'A calm shift: pests are slower and softer, and pay a bit less.', rules:{ speed:0.7, hp:0.75, income:0.85 } },
+  turbo:  { name:'Turbo', blurb:'Everything is twice as fast: pests run double speed and every appliance attacks twice as often.', rules:{ speed:2 }, towers:{ all:{ rate:2 } } },
+  penny:  { name:'Penny Pincher', blurb:'Everything costs half, but pests pay half too.', rules:{ price:0.5, income:0.5 } },
+  sniper: { name:'Long Range', blurb:'Every appliance sees 60% further but hits 20% softer.', towers:{ all:{ range:1.6, dmg:0.8 } } },
+  tanks:  { name:'Tank Pests', blurb:'Pests have four times the health but crawl at 60% speed. They pay double.', rules:{ hp:4, speed:0.6, income:2 } },
+  million:{ name:'Millionaire', blurb:'Start with $1,000,000. Pests have five times the health to make up for it.', rules:{ cash:1000000, hp:5 } },
+  purist: { name:'Purist', blurb:'No abilities, no powers and no selling: just placement and upgrades. 150 lives to learn with.', rules:{ lives:150 }, flags:{ noAbilities:true, noSell:true, noPowers:true } },
+  tier1:  { name:'First Tier Only', blurb:'Upgrades stop at tier 1, so it is all about where you place. You start with $4,000.', rules:{ maxTier:1, cash:4000 } },
+  sprint: { name:'Sprint', blurb:'Win on round 30, but pests are 50% tougher from the start.', rules:{ win:30, hp:1.5 } },
+  bosses: { name:'Boss Brawl', blurb:'Every boss has three times the health and pays three times as much.', pests: Object.fromEntries(['ratking','flylord','skunk','mole','bigcheese','greatmold','queen','compost','moth','dustdevil','beetle','pepper','phantom'].map(k => [k, { hp:3, cash:3 }])) },
+  rodents:{ name:'Rodent Rampage', blurb:'Mice, rats, raccoons and the Rat King are twice as tough and much faster, and pay three times as much.', pests:{ mouse:{ hp:2, speed:2, cash:3 }, rat:{ hp:2, speed:2, cash:3 }, raccoon:{ hp:2, speed:2, cash:3 }, ratking:{ hp:2, speed:1.5, cash:3 } } },
+  bugswarm:{ name:'Bug Swarm', blurb:'Ants and flies come fast and fragile. Every appliance hits 3 more pests at a time to keep up.', pests: Object.fromEntries(['ant','fireant','fruitfly','housefly'].map(k => [k, { hp:0.5, speed:1.6 }])), towers:{ all:{ pierce:3 } } },
+  bigchill:{ name:'Big Chill', blurb:'The Freezer is the star: three times the damage, 50% faster and cheaper. Pests are 20% faster to make you use it.', rules:{ speed:1.2 }, towers:{ freezer:{ dmg:3, rate:1.5, cost:0.7 } } },
+  cheapbuffs:{ name:'Pocket Buffs', blurb:'A cheap buff shop for early rounds: small boosts for small change. Drag each onto an appliance.', buffs:[
+    { name:'Quick Hone', cost:150, dmg:1.15 },
+    { name:'Cup of Tea', cost:250, rate:1.15 },
+    { name:'Step Stool', cost:300, range:1.15 },
+    { name:'Spare Life', cost:200, lives:5, max:10 },
+    { name:'Tip Jar', cost:800, income:1.3 },
+  ] },
   buffshop:{ name:'Buff Shop', blurb:'Buy buffs with your cash during the game and drag each onto an appliance: it keeps it until it is sold. All the way up to the God Boost for $1,000,000.', buffs:[
     { name:'Sharpen Up', cost:400, dmg:1.25 },
     { name:'Espresso Shot', cost:900, rate:1.4 },
@@ -30394,11 +30420,11 @@ function showMods(back){
         h('button', { class:'btn btn-small', onclick: () => confirmBox('Delete ' + m.name + '?', 'The mod is gone for good. Saved games that used it keep their copy.', 'Delete', () => { deleteGameMod(id); showMods(back); }, () => showMods(back)) }, 'Delete'))));
   }
   const paste = h('textarea', { class:'gal-paste', rows: 2, placeholder:'Paste a mod code (KSX1:…)', 'aria-label':'Mod code' });
-  const presets = h('div', { class:'gm-presets' }, Object.keys(GM_PRESETS).map(k => h('button', { class:'btn btn-small', title: GM_PRESETS[k].blurb, onclick: () => {
+  const presets = h('div', { class:'gm-presets' }, Object.keys(GM_PRESETS).map(k => h('button', { class:'gm-preset', 'data-preset': k, title: GM_PRESETS[k].blurb, onclick: () => {
     const id = saveGameMod(Object.assign(defaultGameMod(), JSON.parse(JSON.stringify(GM_PRESETS[k]))));
     if (!id){ toast('You have ' + GMOD_MAX + ' mods already.', 'warn'); return; }
     Sfx.play('upgrade'); showModEditor(id, () => showMods(back));
-  } }, GM_PRESETS[k].name)));
+  } }, h('b', { text: GM_PRESETS[k].name }), h('span', { text: GM_PRESETS[k].blurb }))));
   const n = on.size;
   modal({ title:'Mods', lead:'Mods change the rules of your games: prices, damage, pest health and speed, starting cash and lives, banned appliances and more. Switch mods on here and they apply to every new ordinary game (not dailies, events, expeditions or the Tasting Menu). Modded games earn no medals, Dough, mastery XP or achievements.', wide:true, cls:'gamemods',
     content:[h('p', { class:'gm-status' + (n ? ' on' : ''), text: n ? n + (n === 1 ? ' mod is' : ' mods are') + ' on: ' + gameModsOn().map(id => gameModById(id).name).join(', ') + '.' : 'No mods are on: games play as normal.' }), list,
