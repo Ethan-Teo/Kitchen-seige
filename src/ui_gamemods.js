@@ -5,38 +5,99 @@
    ===================================================================== */
 function showMods(back){
   Sfx.unlock();
-  const list = h('div', { class:'gm-list' });
-  const on = new Set(gameModsOn());
-  const ids = gameModList();
-  if (!ids.length) list.append(h('p', { class:'dly-note', text:'No mods yet. Make one, start from an example, or paste a code.' }));
-  for (const id of ids){
-    const m = gameModById(id);
-    const sw = h('input', { type:'checkbox', 'aria-label':'Use ' + m.name });
-    sw.checked = on.has(id);
-    sw.addEventListener('change', () => { setGameModOn(id, sw.checked); Sfx.play('click'); showMods(back); });
-    list.append(h('div', { class:'gm-row' + (on.has(id) ? ' on' : ''), 'data-id': id },
-      h('label', { class:'switch' }, sw, h('i')),
-      h('div', { class:'gm-txt' }, h('b', { text: m.name }), m.by ? h('span', { class:'gal-by', text:'by ' + m.by }) : null, h('span', { text: m.blurb || gameModSummary(m) }), m.blurb ? h('small', { text: gameModSummary(m) }) : null),
-      h('div', { class:'gal-acts' },
-        h('button', { class:'btn btn-small', onclick: () => showModEditor(id, () => showMods(back)) }, 'Edit'),
-        h('button', { class:'btn btn-small', onclick: () => { copyText(gameModCode(m)); toast('Mod code copied.', 'info'); } }, 'Copy code'),
-        h('button', { class:'btn btn-small', onclick: () => confirmBox('Delete ' + m.name + '?', 'The mod is gone for good. Saved games that used it keep their copy.', 'Delete', () => { deleteGameMod(id); showMods(back); }, () => showMods(back)) }, 'Delete'))));
-  }
-  const paste = h('textarea', { class:'gal-paste', rows: 2, placeholder:'Paste a mod code (KSX1:…)', 'aria-label':'Mod code' });
-  const presets = h('div', { class:'gm-presets' }, Object.keys(GM_PRESETS).map(k => h('button', { class:'gm-preset', 'data-preset': k, title: GM_PRESETS[k].blurb, onclick: () => {
-    const id = saveGameMod(Object.assign(defaultGameMod(), JSON.parse(JSON.stringify(GM_PRESETS[k]))));
-    if (!id){ toast('You have ' + GMOD_MAX + ' mods already.', 'warn'); return; }
-    Sfx.play('upgrade'); showModEditor(id, () => showMods(back));
-  } }, h('b', { text: GM_PRESETS[k].name }), h('span', { text: GM_PRESETS[k].blurb }))));
-  const n = on.size;
-  modal({ title:'Mods', lead:'Mods change the rules of your games: prices, damage, pest health and speed, starting cash and lives, banned appliances and more. Switch mods on here and they apply to every new ordinary game (not dailies, events, expeditions or the Tasting Menu). Modded games earn no medals, Dough, mastery XP or achievements.', wide:true, cls:'gamemods',
-    content:[h('p', { class:'gm-status' + (n ? ' on' : ''), text: n ? n + (n === 1 ? ' mod is' : ' mods are') + ' on: ' + gameModsOn().map(id => gameModById(id).name).join(', ') + '.' : 'No mods are on: games play as normal.' }), list,
-      h('div', { class:'dly-label', text:'Start from an example' }), presets,
-      h('div', { class:'gal-pastebox' }, paste, h('button', { class:'btn btn-small', onclick: () => {
-        try { const m = gameModFromCode(paste.value); const id = saveGameMod(m); if (!id) throw new Error('You have ' + GMOD_MAX + ' mods already.'); Sfx.play('upgrade'); toast('Added ' + m.name + '.', 'gold'); showMods(back); }
-        catch (e){ Sfx.play('error'); toast(e.message, 'warn'); }
-      } }, 'Add from code'))],
-    actions:[{ label:'Back', onClick: back || null }, { label:'Make a mod', kind:'primary', onClick: () => showModEditor(null, () => showMods(back)) }], onClose: back });
+  UI.gmTab = UI.gmTab || 'mine'; UI.gmTag = UI.gmTag || 'all';
+  const again = () => showMods(back);
+  const status = h('div', { class:'gm-status' });
+  const body = h('div', { class:'gm-body' });
+  const tabs = h('div', { class:'seg gm-tabs', role:'tablist', 'aria-label':'Show' });
+  /* the summary at the top: what is on, and what that does when the mods are put together */
+  const renderStatus = () => {
+    const on = gameModsOn();
+    status.className = 'gm-status' + (on.length ? ' on' : '');
+    status.innerHTML = '';
+    if (!on.length){ status.append(h('span', { text:'No mods are on: games play as normal.' })); return; }
+    const M = stackGameMods(on), sum = gameModSummary({ rules: M.rules, flags: M.flags, towers: M.towers, pests: M.pests, buffs: M.buffs });
+    status.append(h('div', { class:'gm-status-txt' }, h('b', { text: on.length + (on.length === 1 ? ' mod on: ' : ' mods on: ') + M.names.join(' + ') }),
+      h('span', { text: (on.length > 1 ? 'Together: ' : '') + sum }),
+      on.length > 1 ? h('small', { text:'Multipliers multiply; where two mods set the same number, the one switched on last wins.' }) : null),
+      h('button', { class:'btn btn-small', onclick: () => { for (const id of on) setGameModOn(id, false); Sfx.play('click'); again(); } }, 'Switch all off'));
+  };
+  const toggle = (id, v) => { setGameModOn(id, v); Sfx.play('click'); renderStatus(); renderTabs(); renderBody(); };
+  const renderTabs = () => {
+    tabs.innerHTML = '';
+    for (const [k, label] of [['mine', 'My mods ' + gameModList().length], ['examples', 'Examples ' + Object.keys(GM_PRESETS).length]])
+      tabs.append(h('button', { role:'tab', 'aria-selected': String(UI.gmTab === k), 'aria-pressed': String(UI.gmTab === k), onclick: () => { UI.gmTab = k; renderTabs(); renderBody(); } }, label));
+  };
+  const mine = () => {
+    const ids = gameModList(), on = new Set(gameModsOn());
+    const list = h('div', { class:'gm-list' });
+    if (!ids.length) list.append(h('div', { class:'gm-empty' }, h('b', { text:'No mods yet' }), h('span', { text:'Switch on an example, make your own, or paste a code someone sent you.' }),
+      h('div', { class:'acts-row' }, h('button', { class:'btn btn-small', onclick: () => { UI.gmTab = 'examples'; renderTabs(); renderBody(); } }, 'See the examples'), h('button', { class:'btn btn-small btn-primary', onclick: () => showModEditor(null, again) }, 'Make a mod'))));
+    for (const id of ids){
+      const m = gameModById(id);
+      const sw = h('input', { type:'checkbox', 'aria-label':'Use ' + m.name });
+      sw.checked = on.has(id);
+      sw.addEventListener('change', () => toggle(id, sw.checked));
+      list.append(h('div', { class:'gm-row' + (on.has(id) ? ' on' : ''), 'data-id': id },
+        h('label', { class:'switch', title: on.has(id) ? 'On: switch it off' : 'Off: switch it on' }, sw, h('i')),
+        h('div', { class:'gm-txt' }, h('b', { text: m.name }), m.by ? h('span', { class:'gal-by', text:'by ' + m.by }) : null, h('span', { text: m.blurb || gameModSummary(m) }), m.blurb ? h('small', { text: gameModSummary(m) }) : null),
+        h('div', { class:'gal-acts' },
+          h('button', { class:'btn btn-small', onclick: () => showModEditor(id, again) }, 'Edit'),
+          h('button', { class:'btn btn-small', onclick: () => {
+            const c = JSON.parse(JSON.stringify(m)); c.name = (m.name + ' copy').slice(0, 28); c.created = 0;
+            const nid = saveGameMod(c); if (!nid){ toast('You have ' + GMOD_MAX + ' mods already. Delete one to make room.', 'warn'); return; }
+            Sfx.play('upgrade'); toast('Copied ' + m.name + '.', 'info'); again();
+          } }, 'Duplicate'),
+          h('button', { class:'btn btn-small', onclick: () => { copyText(gameModCode(m)); toast('Mod code copied.', 'info'); } }, 'Copy code'),
+          h('button', { class:'btn btn-small', onclick: () => confirmBox('Delete ' + m.name + '?', 'The mod is gone for good. Saved games that used it keep their copy.', 'Delete', () => { deleteGameMod(id); again(); }, again) }, 'Delete'))));
+    }
+    const paste = h('textarea', { class:'gal-paste', rows: 2, placeholder:'Paste a mod code (KSX1:…)', 'aria-label':'Mod code' });
+    const add = h('button', { class:'btn btn-small', onclick: () => {
+      try {
+        const m = gameModFromCode(paste.value), had = gameModFind(m), id = gameModAdd(m);
+        if (!id) throw new Error('You have ' + GMOD_MAX + ' mods already. Delete one to make room.');
+        Sfx.play('upgrade'); toast(had ? 'You already have ' + gameModById(id).name + '.' : 'Added ' + m.name + '.', had ? 'info' : 'gold'); again();
+      } catch (e){ Sfx.play('error'); toast(e.message, 'warn'); }
+    } }, 'Add from code');
+    return [list, h('div', { class:'gal-pastebox' }, paste, add)];
+  };
+  const examples = () => {
+    const keys = Object.keys(GM_PRESETS);
+    const chips = h('div', { class:'seg gal-kinds gm-tags', role:'group', 'aria-label':'Kind' });
+    for (const k of ['all', ...Object.keys(GM_TAGS)]){
+      const n = k === 'all' ? keys.length : keys.filter(p => GM_PRESETS[p].tag === k).length;
+      if (!n) continue;
+      chips.append(h('button', { 'aria-pressed': String(UI.gmTag === k), onclick: () => { UI.gmTag = k; renderBody(); } }, (k === 'all' ? 'All' : GM_TAGS[k]) + ' ' + n));
+    }
+    const on = new Set(gameModsOn());
+    const grid = h('div', { class:'gm-presets' });
+    for (const k of keys){
+      const P = GM_PRESETS[k];
+      if (UI.gmTag !== 'all' && P.tag !== UI.gmTag) continue;
+      const have = gameModFind(P), isOn = !!(have && on.has(have));
+      grid.append(h('div', { class:'gm-preset' + (isOn ? ' on' : ''), 'data-preset': k },
+        h('div', { class:'gm-preset-top' }, h('b', { text: P.name }), P.tag ? h('em', { class:'gm-tag t-' + P.tag, text: GM_TAGS[P.tag] }) : null),
+        h('span', { text: P.blurb }),
+        h('div', { class:'gm-preset-acts' },
+          h('button', { class:'btn btn-small' + (isOn ? '' : ' btn-primary'), 'aria-pressed': String(isOn), onclick: () => {
+            if (isOn){ toggle(have, false); return; }
+            const id = gameModAdd(JSON.parse(JSON.stringify(P)));
+            if (!id){ toast('You have ' + GMOD_MAX + ' mods already. Delete one to make room.', 'warn'); return; }
+            toggle(id, true); toast(P.name + ' is on for your next new game.', 'gold');
+          } }, isOn ? 'On ✓' : 'Switch on'),
+          h('button', { class:'btn btn-small', onclick: () => {
+            const id = saveGameMod(Object.assign(defaultGameMod(), JSON.parse(JSON.stringify(P))));
+            if (!id){ toast('You have ' + GMOD_MAX + ' mods already. Delete one to make room.', 'warn'); return; }
+            Sfx.play('upgrade'); showModEditor(id, () => { UI.gmTab = 'mine'; again(); });
+          } }, 'Customise'))));
+    }
+    return [chips, grid];
+  };
+  const renderBody = () => { body.innerHTML = ''; body.append(...(UI.gmTab === 'examples' ? examples() : mine())); };
+  renderStatus(); renderTabs(); renderBody();
+  modal({ title:'Mods', lead:'Mods change the rules of your games: prices, damage, pest health and speed, starting cash and lives, banned appliances, buffs to buy and more. Mods that are on apply to every new ordinary game (not dailies, events, expeditions or the Tasting Menu). Modded games earn no medals, Dough, mastery XP or achievements.', wide:true, cls:'gamemods',
+    content:[status, tabs, body],
+    actions:[{ label:'Back', onClick: back || null }, { label:'Make a mod', kind:'primary', onClick: () => showModEditor(null, again) }], onClose: back });
 }
 /* a number field for a setting: blank means unchanged */
 function gmField(label, val, lo, hi, step, set, hint){
@@ -45,8 +106,15 @@ function gmField(label, val, lo, hi, step, set, hint){
   inp.addEventListener('input', () => set(inp.value === '' ? null : Number(inp.value)));
   return h('label', { class:'gm-field' }, h('span', { text: label }), inp);
 }
-function showModEditor(id, back){
-  const m = JSON.parse(JSON.stringify(id ? gameModById(id) : defaultGameMod()));
+function showModEditor(id, back, draft){
+  if (id && !gameModById(id)) id = null;
+  const m = JSON.parse(JSON.stringify(draft || (id ? gameModById(id) : defaultGameMod())));
+  let savedKey = gameModKey(id ? gameModById(id) : defaultGameMod());
+  /* leaving with changes that are not saved asks first */
+  const leave = () => {
+    if (gameModKey(m) === savedKey){ back(); return; }
+    confirmBox('Leave without saving?', 'Your changes to ' + (cleanText(m.name, 28, 'this mod')) + ' are not saved.', 'Leave', back, () => showModEditor(id, back, m));
+  };
   if (!Array.isArray(m.buffs)) m.buffs = [];
   const summary = h('p', { class:'gm-summary' });
   const refresh = () => { summary.textContent = gameModSummary(cleanGameMod(m)); };
@@ -116,7 +184,8 @@ function showModEditor(id, back){
     const c = cleanGameMod(m);
     const nid = saveGameMod(c, id || null);
     if (!nid){ toast('You have ' + GMOD_MAX + ' mods already.', 'warn'); return false; }
-    id = nid;
+    id = nid; savedKey = gameModKey(c);
+    const t = $('.modal h2'); if (t) t.textContent = 'Edit mod';
     if (andOn) setGameModOn(nid, true);
     Sfx.play('upgrade'); toast('Saved ' + c.name + (andOn ? ' and switched it on.' : '.'), 'gold');
     return true;
@@ -128,7 +197,7 @@ function showModEditor(id, back){
       h('h3', { class:'gm-h', text:'Pests' }), pBox, pPick,
       h('h3', { class:'gm-h', text:'Buffs to buy' }), h('p', { class:'dly-note', text:'Buffs appear in the shop during a game. Players buy them with their cash and drag each onto one appliance, which keeps it until it is sold. Extra lives come at once.' }), bBox, addBuff,
       h('div', { class:'dly-label', text:'What it changes' }), summary],
-    actions:[{ label:'Back', onClick: back }, { label:'Save', keep:true, onClick: () => { save(false); } }, { label:'Save and switch on', kind:'primary', onClick: () => { if (save(true)) back(); else showModEditor(id, back); } }], onClose: back });
+    actions:[{ label:'Back', onClick: leave }, { label:'Save', keep:true, onClick: () => { save(false); } }, { label:'Save and switch on', kind:'primary', onClick: () => { if (save(true)) back(); else showModEditor(id, back, m); } }], onClose: leave });
 }
 /* the new-game picker's note about the mods that are on */
 function gmNoteRow(){

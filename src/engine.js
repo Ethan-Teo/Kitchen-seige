@@ -791,6 +791,7 @@ function placeTower(type, x, y){
   return t;
 }
 function upgradeState(t, p){
+  if (!t || !t.up) return { ok:false, why:"No appliance" };
   if (Coop.on && (t.own || 0) !== Coop.actor) return { ok:false, why: (Coop.names[t.own || 0] || 'Your partner') + '’s appliance', closed:true };
   if (t.paragon) return { ok:false, why:'Paragon' };
   if (TOWERS[t.type].hero) return { ok:false, why:'Head chefs level up instead of taking upgrades', closed:true };
@@ -800,7 +801,7 @@ function upgradeState(t, p){
   if (tier === 0 && others.filter(i => up[i] > 0).length >= 2) return { ok:false, why:'Two paths already chosen', closed:true };
   if (tier >= 2 && others.some(i => up[i] > 2)) return { ok:false, why:'Another path is past tier 2', closed:true };
   const next = tier + 1, rank = TOWERS[t.type].custom ? RANKS.length - 1 : masteryRank(t.type);
-  if (G.mod && next > G.mod.maxTier) return { ok:false, why:'Tier ' + next + ' is off in this challenge', closed:true };
+  if (G.mod && next > G.mod.maxTier) return { ok:false, why:'Tier ' + next + ' is off in this ' + (G.mods && G.mods.rules.maxTier != null && !G.ch ? 'game’s mods' : 'challenge'), closed:true };
   if (next === 4 && rank < 1) return { ok:false, why:'Needs ' + RANKS[1].name + ' mastery', mastery:1 };
   if (next === 5 && rank < 3) return { ok:false, why:'Needs ' + RANKS[3].name + ' mastery', mastery:3 };
   return { ok:true, cost: upgradeCost(t, p) };

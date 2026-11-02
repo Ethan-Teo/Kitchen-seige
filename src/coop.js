@@ -125,7 +125,7 @@ function coopTowerParts(maxLen){
     cur.push(row); len += s;
   }
   parts.push(cur);
-  return parts.map((rows, i) => ({ k:'t', tv: Coop.tv, i, n: parts.length, t: rows, map: G.mapId, diff: G.diff, km: isCustomMap(G.mapId) ? kitchenCopy(G.mapId) : undefined, mode: G.mode !== 'standard' ? G.mode : undefined }));
+  return parts.map((rows, i) => ({ k:'t', tv: Coop.tv, i, n: parts.length, t: rows, map: G.mapId, diff: G.diff, km: isCustomMap(G.mapId) ? kitchenCopy(G.mapId) : undefined, mode: G.mode !== 'standard' ? G.mode : undefined, md: i === 0 && G.mods ? G.mods : undefined }));
 }
 
 /* ---------------- frames, guest side ---------------- */

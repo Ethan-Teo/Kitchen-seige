@@ -32,6 +32,7 @@ function run(type, build, scenario){
   G.cash = 1e9; G.lives = 1e9;
   const sp = bestSpot(type);
   const t = E.placeTower(type, sp.x, sp.y);
+  if (!t) return NaN;
   const P = G.paths[0], R = X.TOWERS[type].base.global ? 160 : X.TOWERS[type].base.range;
   let dmin = 0;
   for (let d = 0; d < P.len; d += 5){ const s = P.segs.find(g => d >= g.start && d <= g.start + g.len); const q = d - s.start; const px = s.x1 + s.dx * q, py = s.y1 + s.dy * q; if ((px - sp.x) ** 2 + (py - sp.y) ** 2 <= R * R){ dmin = d; break; } }

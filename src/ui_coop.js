@@ -140,6 +140,8 @@ function coopGuestBegin(m){
   if (!MAPS[m.map]) return;
   closeModal();
   setupGame(m.map, DIFFS[m.diff] ? m.diff : 'medium', false, null, m.mode && MODES[m.mode] ? m.mode : 'standard');
+  /* the host's mods: the same banned appliances, prices and rules in the guest's shop */
+  if (m.md && typeof m.md === 'object' && m.md.rules) applyGameMods(coopModsClean(m.md), false);
   G.ptraps = [];
   UI.coopStarted = true;
   enterGame();

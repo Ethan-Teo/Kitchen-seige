@@ -142,5 +142,60 @@ for (const id of E.gameModsOn()) E.setGameModOn(id, false);
   ok(pu.flags.noAbilities && pu.flags.noSell && pu.flags.noPowers && pu.rules.lives === 150, 'Purist: no abilities, selling or powers');
   ok(E.cleanGameMod(E.GM_PRESETS.cheapbuffs).buffs.length === 5, 'Pocket Buffs has five buffs');
 }
+
+/* ---- bug fixes ---- */
+for (const id of E.gameModsOn()) E.setGameModOn(id, false);
+{
+  /* every damaging part of an attack is scaled: knight forks, cluster bombs, zaps, crits */
+  const a = { dmg: 2, rate: 1, pierce: 3, fork: { dmg: 10, bonusBig: 4 }, cluster: { explode: { dmg: 5 } }, zap: { dmg: 7 }, buff: { dmg: 2 } };
+  E.gmScaleAtk(a, 3, 2, 1);
+  ok(a.dmg === 6 && a.fork.dmg === 30 && a.fork.bonusBig === 12 && a.cluster.explode.dmg === 15 && a.zap.dmg === 21 && a.rate === 0.5 && a.pierce === 4, 'a mod scales every damaging part of an attack');
+  ok(a.buff.dmg === 2, 'but not the buff it gives other appliances');
+  const g = E.saveGameMod({ name:'Chess x2', towers:{ chess:{ dmg:2 } } });
+  E.Admin.maxMastery(); E.setGameModOn(g, true); E.newGame('block', 'medium', false); G.cash = 1e9;
+  const kn = E.placeTower('chess', ...spot('chess'));
+  for (let i = 0; i < 5; i++) E.upgradeTower(kn, 2);
+  ok(Math.abs(kn.s.atk.knight.fork.dmg - 900) < 1e-6, 'Royal Fork forks for double under a ×2 mod (' + kn.s.atk.knight.fork.dmg + ')');
+  E.setGameModOn(g, false); E.deleteGameMod(g);
+}
+{
+  const a1 = E.saveGameMod({ name:'Broke', rules:{ income:0 }, pests:{ ant:{ cash:0 } } });
+  const a2 = E.saveGameMod({ name:'Rich', rules:{ income:2 }, pests:{ ant:{ cash:2 } } });
+  const S = E.stackGameMods([a1, a2]);
+  ok(S.rules.income === 0 && S.pests.ant.cash === 0, 'a ×0 stays ×0 when stacked with another mod');
+  const f1 = E.saveGameMod({ name:'Fast', rules:{ speed:4, hp:20 } }), f2 = E.saveGameMod({ name:'Faster', rules:{ speed:4, hp:20 } });
+  const S2 = E.stackGameMods([f1, f2]);
+  ok(S2.rules.speed === 4 && S2.rules.hp === 20, 'stacked multipliers stay within the limits');
+  for (const id of [a1, a2, f1, f2]) E.deleteGameMod(id);
+}
+{
+  const n = E.gameModList().length;
+  const id1 = E.gameModAdd(E.GM_PRESETS.zen), id2 = E.gameModAdd(JSON.parse(JSON.stringify(E.GM_PRESETS.zen)));
+  ok(id1 && id1 === id2 && E.gameModList().length === n + 1 && E.gameModFind(E.GM_PRESETS.zen) === id1, 'the same mod is not added twice');
+  E.deleteGameMod(id1);
+  ok(Object.keys(E.GM_PRESETS).every(k => E.GM_TAGS[E.GM_PRESETS[k].tag]), 'every example has a kind');
+  const t0 = E.saveGameMod({ name:'No ups', rules:{ maxTier:0 } });
+  ok(/no upgrades/.test(E.gameModSummary(E.gameModById(t0))), 'tier 0 reads as no upgrades');
+  E.setGameModOn(t0, true); E.newGame('block', 'medium', false); G.cash = 1e6;
+  const kk = E.placeTower('knife', ...spot('knife'));
+  const r = E.upgradeState ? E.upgradeState(kk, 0) : null;
+  ok(!r || /mods/.test(r.why || ''), 'a locked tier says it is the mods (' + (r && r.why) + ')');
+  E.setGameModOn(t0, false); E.deleteGameMod(t0);
+}
+
+{
+  /* co-op: the host's mods go to the guest with the appliances */
+  const cm = E.saveGameMod({ name:'Coop Mod', towers:{ toaster:{ ban:true }, knife:{ cost:2 } } });
+  E.setGameModOn(cm, true); E.newGame('block', 'medium', false);
+  const parts = E.coopTowerParts();
+  ok(parts[0].md && parts[0].md.towers.toaster.ban && (parts.length < 2 || !parts[1].md), 'the host sends its mods in the first part');
+  const md = JSON.parse(JSON.stringify(parts[0].md));
+  E.setGameModOn(cm, false);
+  E.setupGame('block', 'medium', false, null, 'standard');
+  ok(!G.mods && E.canBuild('toaster'), 'a guest game starts without mods of its own');
+  E.applyGameMods(E.coopModsClean(md), false);
+  ok(G.mods && !E.canBuild('toaster') && G.mods.names[0] === 'Coop Mod', 'and takes on the host’s');
+  E.deleteGameMod(cm);
+}
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);

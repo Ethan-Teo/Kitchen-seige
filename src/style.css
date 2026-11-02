@@ -1087,7 +1087,7 @@ textarea.codebox[readonly]:focus{background:#fff}
 .rw-card.rw-more{justify-content:center;background:var(--enamel-2);border-style:dashed}
 .rw-card.rw-more b{font-size:22px}
 .crate-count{position:absolute;right:calc(50% - 98px);bottom:14px;background:var(--panel-dark);color:#fff;font-family:var(--font-ui);font-weight:700;font-size:18px;border-radius:999px;padding:2px 11px;box-shadow:0 0 0 3px #fff}
-.modal.reveal .crate-items{max-height:min(52vh,460px);overflow-y:auto;padding:6px 4px 4px;margin:-6px -4px -4px}
+.modal.reveal .crate-items{padding:6px 4px 4px;margin:-6px -4px -4px}
 .ps-qty{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ps-qty>span{font-family:var(--font-ui);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
 .ps-qty .seg{flex:1;min-width:250px;max-width:420px}
@@ -1536,7 +1536,7 @@ body.txt-l #shop-info,body.txt-l .tpanel p,body.txt-l .tpanel small{font-size:11
 body.txt-xl #shop-info,body.txt-xl .tpanel p,body.txt-xl .tpanel small{font-size:130%}
 /* the gallery */
 .gal-kinds{flex-wrap:wrap;margin-bottom:6px}
-.gal-list{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding-right:2px}
+.gal-list{display:flex;flex-direction:column;gap:8px}
 .gal-card{display:grid;grid-template-columns:120px 1fr auto;gap:12px;align-items:center;padding:8px;border-radius:14px;background:var(--enamel-2);border:1px solid var(--enamel-3)}
 .gal-mini{width:120px;height:auto;border-radius:8px;display:block}
 .gal-glyph{width:120px;height:74px;border-radius:8px;display:grid;place-items:center;font-size:34px;background:var(--enamel-3)}
@@ -1616,3 +1616,62 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .gm-held small{flex-basis:100%;font-size:11.5px;color:var(--ink-3)}
 .gm-chip{font:700 12.5px var(--font-ui);padding:2px 9px;border-radius:999px;background:#9b4fd1;color:#fff}
 .gm-chip.god{background:linear-gradient(90deg,#f2c14e,#e0a21a);color:#2a1a00}
+/* the Mods menu */
+.gamemods .gm-status{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.gm-status-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.gm-status-txt span{font-weight:500;font-size:13px;line-height:1.35}
+.gm-status-txt small{font-weight:400;font-size:12px;opacity:.8}
+.gm-tabs{grid-template-columns:repeat(2,1fr);margin:10px 0 8px}
+.gm-body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.gm-tags{display:flex;gap:4px}
+.gm-tags button{padding:5px 10px;font-size:12px}
+.gm-empty{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:16px;border-radius:14px;border:2px dashed var(--enamel-3);color:var(--ink-2)}
+.gm-empty b{font-size:16px;color:var(--ink)}
+.gm-presets{max-height:none;overflow:visible}
+.gm-preset{cursor:default;gap:6px}
+.gm-preset.on{border-color:#9b4fd1;background:#f6effc}
+.gm-preset-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gm-tag{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:999px;background:var(--enamel-3);color:var(--ink-2);white-space:nowrap}
+.gm-tag.t-easy{background:#d9f0e6;color:#1f6b5a}.gm-tag.t-hard{background:#fbe0e0;color:#a8222a}.gm-tag.t-fun{background:#fff1c9;color:#7a5a08}.gm-tag.t-buffs{background:#efe3fb;color:#5b2d86}
+.gm-preset-acts{display:flex;gap:6px;margin-top:auto;padding-top:4px;flex-wrap:wrap}
+@media (max-width:640px){.gamemods .gm-status{flex-direction:column}}
+
+/* ---- menus: everything visible ----
+   The buttons at the foot of a menu stay in view while its content scrolls under a soft edge,
+   so nothing is hidden behind them and you never have to hunt for Close. Lists inside a menu
+   no longer scroll on their own (one scroll per menu), rows of numbered tiers wrap instead of
+   running off the side, and narrow screens get more room. */
+.modal{scroll-padding-bottom:96px;overscroll-behavior:contain}
+.modal > .acts{position:sticky;bottom:-22px;z-index:4;margin:0 -22px -22px;padding:14px 22px 22px;background:var(--enamel);border-top:2px solid var(--enamel-3);box-shadow:0 -10px 16px -12px rgba(29,43,51,.35)}
+.ev-tiers{flex-wrap:wrap}
+.ev-tier{min-width:34px}
+.bb-pips .ev-tier{min-width:30px;flex:0 1 30px}
+.gal-kinds{display:flex;flex-wrap:wrap;gap:4px}
+.gal-kinds button{flex:1 1 auto;padding:6px 10px;white-space:nowrap}
+@media (max-width:640px){
+  .modal-wrap{padding:10px}
+  .modal{padding:16px;gap:12px;border-radius:20px;scroll-padding-bottom:110px}
+  .modal > .acts{bottom:-16px;margin:0 -16px -16px;padding:12px 16px 16px;gap:8px}
+  .modal > .acts .btn{flex:1 1 120px;min-height:44px;font-size:15px}
+  .modal h2{font-size:25px}
+  .modal .lead{font-size:14px}
+  .gal-pastebox{flex-direction:column}
+  .gal-pastebox .btn{width:100%}
+}
+/* main menu: the small buttons get room to read (3 over 2) */
+.menu-buttons .row4{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.menu-buttons .row4 .btn{grid-column:span 2;font-size:14px;padding-inline:6px;white-space:nowrap;min-height:40px}
+.menu-buttons .row4 .btn:nth-child(n+4){grid-column:span 3}
+.menu-buttons .play-row .btn{white-space:nowrap;padding-inline:8px}
+/* screen headers wrap rather than run off the side */
+.topbar{flex-wrap:wrap;row-gap:8px}
+@media (max-width:640px){
+  .stars-pill{font-size:13px;padding:5px 10px}
+  .topbar h2{font-size:26px}
+  /* the first-game tips sit small at the foot of the kitchen so the trail stays in view */
+  .tut{top:auto;bottom:6px;left:6px;max-width:calc(100% - 64px);padding:5px 7px;gap:7px;border-radius:11px;opacity:.97}
+  .tut-n{width:22px;height:22px;font-size:13px}
+  .tut-body b{font-size:13px}
+  .tut-body span{font-size:11.5px;line-height:1.25}
+  .tut .btn{padding:4px 8px;font-size:12px;min-height:0}
+}

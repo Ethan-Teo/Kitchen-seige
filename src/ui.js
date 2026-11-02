@@ -2450,7 +2450,8 @@ function modal(o){
   UI.modalDismiss = o.dismissable === false ? null : (o.onClose || (() => {}));
   body.scrollTop = 0;
   const first = o.noFocus ? null : body.querySelector('.acts .btn-primary') || body.querySelector('button');
-  if (first && !IS_TOUCH) setTimeout(() => first.focus(), 30);
+  /* focus the main button without scrolling to it: a menu always opens at its top */
+  if (first && !IS_TOUCH) setTimeout(() => { first.focus({ preventScroll: true }); body.scrollTop = 0; }, 30);
 }
 function closeModal(){ $('#modal').hidden = true; UI.modalOpen = false; }
 function statBlock(pairs){ return h('div', { class:'statline' }, pairs.map(([a, b]) => h('div', { class:'stat' }, h('b', { text: b }), h('span', { text: a })))); }

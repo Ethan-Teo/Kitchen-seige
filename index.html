@@ -1097,7 +1097,7 @@ textarea.codebox[readonly]:focus{background:#fff}
 .rw-card.rw-more{justify-content:center;background:var(--enamel-2);border-style:dashed}
 .rw-card.rw-more b{font-size:22px}
 .crate-count{position:absolute;right:calc(50% - 98px);bottom:14px;background:var(--panel-dark);color:#fff;font-family:var(--font-ui);font-weight:700;font-size:18px;border-radius:999px;padding:2px 11px;box-shadow:0 0 0 3px #fff}
-.modal.reveal .crate-items{max-height:min(52vh,460px);overflow-y:auto;padding:6px 4px 4px;margin:-6px -4px -4px}
+.modal.reveal .crate-items{padding:6px 4px 4px;margin:-6px -4px -4px}
 .ps-qty{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ps-qty>span{font-family:var(--font-ui);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
 .ps-qty .seg{flex:1;min-width:250px;max-width:420px}
@@ -1546,7 +1546,7 @@ body.txt-l #shop-info,body.txt-l .tpanel p,body.txt-l .tpanel small{font-size:11
 body.txt-xl #shop-info,body.txt-xl .tpanel p,body.txt-xl .tpanel small{font-size:130%}
 /* the gallery */
 .gal-kinds{flex-wrap:wrap;margin-bottom:6px}
-.gal-list{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding-right:2px}
+.gal-list{display:flex;flex-direction:column;gap:8px}
 .gal-card{display:grid;grid-template-columns:120px 1fr auto;gap:12px;align-items:center;padding:8px;border-radius:14px;background:var(--enamel-2);border:1px solid var(--enamel-3)}
 .gal-mini{width:120px;height:auto;border-radius:8px;display:block}
 .gal-glyph{width:120px;height:74px;border-radius:8px;display:grid;place-items:center;font-size:34px;background:var(--enamel-3)}
@@ -1626,6 +1626,65 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .gm-held small{flex-basis:100%;font-size:11.5px;color:var(--ink-3)}
 .gm-chip{font:700 12.5px var(--font-ui);padding:2px 9px;border-radius:999px;background:#9b4fd1;color:#fff}
 .gm-chip.god{background:linear-gradient(90deg,#f2c14e,#e0a21a);color:#2a1a00}
+/* the Mods menu */
+.gamemods .gm-status{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.gm-status-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.gm-status-txt span{font-weight:500;font-size:13px;line-height:1.35}
+.gm-status-txt small{font-weight:400;font-size:12px;opacity:.8}
+.gm-tabs{grid-template-columns:repeat(2,1fr);margin:10px 0 8px}
+.gm-body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.gm-tags{display:flex;gap:4px}
+.gm-tags button{padding:5px 10px;font-size:12px}
+.gm-empty{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:16px;border-radius:14px;border:2px dashed var(--enamel-3);color:var(--ink-2)}
+.gm-empty b{font-size:16px;color:var(--ink)}
+.gm-presets{max-height:none;overflow:visible}
+.gm-preset{cursor:default;gap:6px}
+.gm-preset.on{border-color:#9b4fd1;background:#f6effc}
+.gm-preset-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gm-tag{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:999px;background:var(--enamel-3);color:var(--ink-2);white-space:nowrap}
+.gm-tag.t-easy{background:#d9f0e6;color:#1f6b5a}.gm-tag.t-hard{background:#fbe0e0;color:#a8222a}.gm-tag.t-fun{background:#fff1c9;color:#7a5a08}.gm-tag.t-buffs{background:#efe3fb;color:#5b2d86}
+.gm-preset-acts{display:flex;gap:6px;margin-top:auto;padding-top:4px;flex-wrap:wrap}
+@media (max-width:640px){.gamemods .gm-status{flex-direction:column}}
+
+/* ---- menus: everything visible ----
+   The buttons at the foot of a menu stay in view while its content scrolls under a soft edge,
+   so nothing is hidden behind them and you never have to hunt for Close. Lists inside a menu
+   no longer scroll on their own (one scroll per menu), rows of numbered tiers wrap instead of
+   running off the side, and narrow screens get more room. */
+.modal{scroll-padding-bottom:96px;overscroll-behavior:contain}
+.modal > .acts{position:sticky;bottom:-22px;z-index:4;margin:0 -22px -22px;padding:14px 22px 22px;background:var(--enamel);border-top:2px solid var(--enamel-3);box-shadow:0 -10px 16px -12px rgba(29,43,51,.35)}
+.ev-tiers{flex-wrap:wrap}
+.ev-tier{min-width:34px}
+.bb-pips .ev-tier{min-width:30px;flex:0 1 30px}
+.gal-kinds{display:flex;flex-wrap:wrap;gap:4px}
+.gal-kinds button{flex:1 1 auto;padding:6px 10px;white-space:nowrap}
+@media (max-width:640px){
+  .modal-wrap{padding:10px}
+  .modal{padding:16px;gap:12px;border-radius:20px;scroll-padding-bottom:110px}
+  .modal > .acts{bottom:-16px;margin:0 -16px -16px;padding:12px 16px 16px;gap:8px}
+  .modal > .acts .btn{flex:1 1 120px;min-height:44px;font-size:15px}
+  .modal h2{font-size:25px}
+  .modal .lead{font-size:14px}
+  .gal-pastebox{flex-direction:column}
+  .gal-pastebox .btn{width:100%}
+}
+/* main menu: the small buttons get room to read (3 over 2) */
+.menu-buttons .row4{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.menu-buttons .row4 .btn{grid-column:span 2;font-size:14px;padding-inline:6px;white-space:nowrap;min-height:40px}
+.menu-buttons .row4 .btn:nth-child(n+4){grid-column:span 3}
+.menu-buttons .play-row .btn{white-space:nowrap;padding-inline:8px}
+/* screen headers wrap rather than run off the side */
+.topbar{flex-wrap:wrap;row-gap:8px}
+@media (max-width:640px){
+  .stars-pill{font-size:13px;padding:5px 10px}
+  .topbar h2{font-size:26px}
+  /* the first-game tips sit small at the foot of the kitchen so the trail stays in view */
+  .tut{top:auto;bottom:6px;left:6px;max-width:calc(100% - 64px);padding:5px 7px;gap:7px;border-radius:11px;opacity:.97}
+  .tut-n{width:22px;height:22px;font-size:13px}
+  .tut-body b{font-size:13px}
+  .tut-body span{font-size:11.5px;line-height:1.25}
+  .tut .btn{padding:4px 8px;font-size:12px;min-height:0}
+}
 
 </style>
 <style>[hidden]{display:none!important}body{margin:0}</style>
@@ -4334,6 +4393,7 @@ function placeTower(type, x, y){
   return t;
 }
 function upgradeState(t, p){
+  if (!t || !t.up) return { ok:false, why:"No appliance" };
   if (Coop.on && (t.own || 0) !== Coop.actor) return { ok:false, why: (Coop.names[t.own || 0] || 'Your partner') + '’s appliance', closed:true };
   if (t.paragon) return { ok:false, why:'Paragon' };
   if (TOWERS[t.type].hero) return { ok:false, why:'Head chefs level up instead of taking upgrades', closed:true };
@@ -4343,7 +4403,7 @@ function upgradeState(t, p){
   if (tier === 0 && others.filter(i => up[i] > 0).length >= 2) return { ok:false, why:'Two paths already chosen', closed:true };
   if (tier >= 2 && others.some(i => up[i] > 2)) return { ok:false, why:'Another path is past tier 2', closed:true };
   const next = tier + 1, rank = TOWERS[t.type].custom ? RANKS.length - 1 : masteryRank(t.type);
-  if (G.mod && next > G.mod.maxTier) return { ok:false, why:'Tier ' + next + ' is off in this challenge', closed:true };
+  if (G.mod && next > G.mod.maxTier) return { ok:false, why:'Tier ' + next + ' is off in this ' + (G.mods && G.mods.rules.maxTier != null && !G.ch ? 'game’s mods' : 'challenge'), closed:true };
   if (next === 4 && rank < 1) return { ok:false, why:'Needs ' + RANKS[1].name + ' mastery', mastery:1 };
   if (next === 5 && rank < 3) return { ok:false, why:'Needs ' + RANKS[3].name + ' mastery', mastery:3 };
   return { ok:true, cost: upgradeCost(t, p) };
@@ -13439,7 +13499,7 @@ function gameModSummary(m){
   if (R.speed != null) out.push('pest speed ' + x(R.speed));
   if (R.income != null) out.push('pest cash ' + x(R.income));
   if (R.price != null) out.push('prices ' + x(R.price));
-  if (R.maxTier != null) out.push('upgrades stop at tier ' + R.maxTier);
+  if (R.maxTier != null) out.push(R.maxTier === 0 ? 'no upgrades' : 'upgrades stop at tier ' + R.maxTier);
   if (m.flags.noAbilities) out.push('no abilities');
   if (m.flags.noSell) out.push('no selling');
   if (m.flags.noPowers) out.push('no powers');
@@ -13486,6 +13546,12 @@ function saveGameMod(m, id){
   saveProfile();
   return id;
 }
+/* a mod of yours with exactly these rules, if you have one (so an example or a code is not added twice) */
+function gameModKey(m){ const c = cleanGameMod(m); delete c.created; return JSON.stringify(c); }
+function gameModFind(m){ const k = gameModKey(m); return gameModList().find(id => gameModKey(gameModById(id)) === k) || null; }
+/* add it unless you have it already: its id, or null when your library is full */
+function gameModAdd(m){ return gameModFind(m) || saveGameMod(m); }
+const GM_TAGS = { easy:'Easier', hard:'Harder', fun:'Twists', buffs:'Buff shops' };
 function deleteGameMod(id){
   const S = gameModStore();
   if (!S[id]) return false;
@@ -13504,35 +13570,35 @@ function gameModFromCode(code){
 }
 /* example mods to start from */
 const GM_PRESETS = {
-  glass:  { name:'Glass Cannons', blurb:'Everything hits twice as hard and costs half again as much.', towers:{ all:{ dmg:2, cost:1.5 } } },
-  rush:   { name:'Rush Hour', blurb:'Pests run 50% faster but pay 50% more.', rules:{ speed:1.5, income:1.5 } },
-  swarm:  { name:'Pest Paradise', blurb:'Pests are twice as tough and pay twice as much.', rules:{ hp:2, income:2 } },
-  basics: { name:'Back to Basics', blurb:'Upgrades stop at tier 3, no abilities, and you start rich.', rules:{ maxTier:3, cash:3000 }, flags:{ noAbilities:true } },
-  knives: { name:'Knife Party', blurb:'Knife Blocks are cheap and deadly; nothing else is half as good.', towers:{ knife:{ dmg:3, rate:1.5, cost:0.5 }, all:{ dmg:0.5 } } },
-  marathon:{ name:'Marathon', blurb:'Win on round 100 with 500 lives.', rules:{ win:100, lives:500 } },
-  chessclub:{ name:'Chess Club', blurb:'The Chess Set is the only appliance in the shop, and it is a little cheaper and stronger. Head chefs still help.', towers: Object.assign(Object.fromEntries(['knife','toaster','blender','dish','grill','fryer','freezer','micro','siphon','oven','mixer','pasta','gatling','boat','sub','heli','saucer','espresso','bread','mandoline','caddy','saucepan','bot','pets','lobster','chopsticks','susan','spray','rice'].map(k => [k, { ban:true }])), { chess:{ dmg:1.5, cost:0.75 } }) },
-  ironchef:{ name:'Iron Chef', blurb:'One life. One leak and it is over. You start with extra cash to get set up.', rules:{ lives:1, cash:1500 } },
-  zen:    { name:'Zen Kitchen', blurb:'A calm shift: pests are slower and softer, and pay a bit less.', rules:{ speed:0.7, hp:0.75, income:0.85 } },
-  turbo:  { name:'Turbo', blurb:'Everything is twice as fast: pests run double speed and every appliance attacks twice as often.', rules:{ speed:2 }, towers:{ all:{ rate:2 } } },
-  penny:  { name:'Penny Pincher', blurb:'Everything costs half, but pests pay half too.', rules:{ price:0.5, income:0.5 } },
-  sniper: { name:'Long Range', blurb:'Every appliance sees 60% further but hits 20% softer.', towers:{ all:{ range:1.6, dmg:0.8 } } },
-  tanks:  { name:'Tank Pests', blurb:'Pests have four times the health but crawl at 60% speed. They pay double.', rules:{ hp:4, speed:0.6, income:2 } },
-  million:{ name:'Millionaire', blurb:'Start with $1,000,000. Pests have five times the health to make up for it.', rules:{ cash:1000000, hp:5 } },
-  purist: { name:'Purist', blurb:'No abilities, no powers and no selling: just placement and upgrades. 150 lives to learn with.', rules:{ lives:150 }, flags:{ noAbilities:true, noSell:true, noPowers:true } },
-  tier1:  { name:'First Tier Only', blurb:'Upgrades stop at tier 1, so it is all about where you place. You start with $4,000.', rules:{ maxTier:1, cash:4000 } },
-  sprint: { name:'Sprint', blurb:'Win on round 30, but pests are 50% tougher from the start.', rules:{ win:30, hp:1.5 } },
-  bosses: { name:'Boss Brawl', blurb:'Every boss has three times the health and pays three times as much.', pests: Object.fromEntries(['ratking','flylord','skunk','mole','bigcheese','greatmold','queen','compost','moth','dustdevil','beetle','pepper','phantom'].map(k => [k, { hp:3, cash:3 }])) },
-  rodents:{ name:'Rodent Rampage', blurb:'Mice, rats, raccoons and the Rat King are twice as tough and much faster, and pay three times as much.', pests:{ mouse:{ hp:2, speed:2, cash:3 }, rat:{ hp:2, speed:2, cash:3 }, raccoon:{ hp:2, speed:2, cash:3 }, ratking:{ hp:2, speed:1.5, cash:3 } } },
-  bugswarm:{ name:'Bug Swarm', blurb:'Ants and flies come fast and fragile. Every appliance hits 3 more pests at a time to keep up.', pests: Object.fromEntries(['ant','fireant','fruitfly','housefly'].map(k => [k, { hp:0.5, speed:1.6 }])), towers:{ all:{ pierce:3 } } },
-  bigchill:{ name:'Big Chill', blurb:'The Freezer is the star: three times the damage, 50% faster and cheaper. Pests are 20% faster to make you use it.', rules:{ speed:1.2 }, towers:{ freezer:{ dmg:3, rate:1.5, cost:0.7 } } },
-  cheapbuffs:{ name:'Pocket Buffs', blurb:'A cheap buff shop for early rounds: small boosts for small change. Drag each onto an appliance.', buffs:[
+  glass:  { name:'Glass Cannons', tag:'fun', blurb:'Everything hits twice as hard and costs half again as much.', towers:{ all:{ dmg:2, cost:1.5 } } },
+  rush:   { name:'Rush Hour', tag:'hard', blurb:'Pests run 50% faster but pay 50% more.', rules:{ speed:1.5, income:1.5 } },
+  swarm:  { name:'Pest Paradise', tag:'hard', blurb:'Pests are twice as tough and pay twice as much.', rules:{ hp:2, income:2 } },
+  basics: { name:'Back to Basics', tag:'fun', blurb:'Upgrades stop at tier 3, no abilities, and you start rich.', rules:{ maxTier:3, cash:3000 }, flags:{ noAbilities:true } },
+  knives: { name:'Knife Party', tag:'fun', blurb:'Knife Blocks are cheap and deadly; nothing else is half as good.', towers:{ knife:{ dmg:3, rate:1.5, cost:0.5 }, all:{ dmg:0.5 } } },
+  marathon:{ name:'Marathon', tag:'hard', blurb:'Win on round 100 with 500 lives.', rules:{ win:100, lives:500 } },
+  chessclub:{ name:'Chess Club', tag:'fun', blurb:'The Chess Set is the only appliance in the shop, and it is a little cheaper and stronger. Head chefs still help.', towers: Object.assign(Object.fromEntries(['knife','toaster','blender','dish','grill','fryer','freezer','micro','siphon','oven','mixer','pasta','gatling','boat','sub','heli','saucer','espresso','bread','mandoline','caddy','saucepan','bot','pets','lobster','chopsticks','susan','spray','rice'].map(k => [k, { ban:true }])), { chess:{ dmg:1.5, cost:0.75 } }) },
+  ironchef:{ name:'Iron Chef', tag:'hard', blurb:'One life. One leak and it is over. You start with extra cash to get set up.', rules:{ lives:1, cash:1500 } },
+  zen:    { name:'Zen Kitchen', tag:'easy', blurb:'A calm shift: pests are slower and softer, and pay a bit less.', rules:{ speed:0.7, hp:0.75, income:0.85 } },
+  turbo:  { name:'Turbo', tag:'fun', blurb:'Everything is twice as fast: pests run double speed and every appliance attacks twice as often.', rules:{ speed:2 }, towers:{ all:{ rate:2 } } },
+  penny:  { name:'Penny Pincher', tag:'fun', blurb:'Everything costs half, but pests pay half too.', rules:{ price:0.5, income:0.5 } },
+  sniper: { name:'Long Range', tag:'fun', blurb:'Every appliance sees 60% further but hits 20% softer.', towers:{ all:{ range:1.6, dmg:0.8 } } },
+  tanks:  { name:'Tank Pests', tag:'hard', blurb:'Pests have four times the health but crawl at 60% speed. They pay double.', rules:{ hp:4, speed:0.6, income:2 } },
+  million:{ name:'Millionaire', tag:'easy', blurb:'Start with $1,000,000. Pests have five times the health to make up for it.', rules:{ cash:1000000, hp:5 } },
+  purist: { name:'Purist', tag:'hard', blurb:'No abilities, no powers and no selling: just placement and upgrades. 150 lives to learn with.', rules:{ lives:150 }, flags:{ noAbilities:true, noSell:true, noPowers:true } },
+  tier1:  { name:'First Tier Only', tag:'fun', blurb:'Upgrades stop at tier 1, so it is all about where you place. You start with $4,000.', rules:{ maxTier:1, cash:4000 } },
+  sprint: { name:'Sprint', tag:'easy', blurb:'Win on round 30, but pests are 50% tougher from the start.', rules:{ win:30, hp:1.5 } },
+  bosses: { name:'Boss Brawl', tag:'hard', blurb:'Every boss has three times the health and pays three times as much.', pests: Object.fromEntries(['ratking','flylord','skunk','mole','bigcheese','greatmold','queen','compost','moth','dustdevil','beetle','pepper','phantom'].map(k => [k, { hp:3, cash:3 }])) },
+  rodents:{ name:'Rodent Rampage', tag:'hard', blurb:'Mice, rats, raccoons and the Rat King are twice as tough and much faster, and pay three times as much.', pests:{ mouse:{ hp:2, speed:2, cash:3 }, rat:{ hp:2, speed:2, cash:3 }, raccoon:{ hp:2, speed:2, cash:3 }, ratking:{ hp:2, speed:1.5, cash:3 } } },
+  bugswarm:{ name:'Bug Swarm', tag:'fun', blurb:'Ants and flies come fast and fragile. Every appliance hits 3 more pests at a time to keep up.', pests: Object.fromEntries(['ant','fireant','fruitfly','housefly'].map(k => [k, { hp:0.5, speed:1.6 }])), towers:{ all:{ pierce:3 } } },
+  bigchill:{ name:'Big Chill', tag:'fun', blurb:'The Freezer is the star: three times the damage, 50% faster and cheaper. Pests are 20% faster to make you use it.', rules:{ speed:1.2 }, towers:{ freezer:{ dmg:3, rate:1.5, cost:0.7 } } },
+  cheapbuffs:{ name:'Pocket Buffs', tag:'buffs', blurb:'A cheap buff shop for early rounds: small boosts for small change. Drag each onto an appliance.', buffs:[
     { name:'Quick Hone', cost:150, dmg:1.15 },
     { name:'Cup of Tea', cost:250, rate:1.15 },
     { name:'Step Stool', cost:300, range:1.15 },
     { name:'Spare Life', cost:200, lives:5, max:10 },
     { name:'Tip Jar', cost:800, income:1.3 },
   ] },
-  buffshop:{ name:'Buff Shop', blurb:'Buy buffs with your cash during the game and drag each onto an appliance: it keeps it until it is sold. All the way up to the God Boost for $1,000,000.', buffs:[
+  buffshop:{ name:'Buff Shop', tag:'buffs', blurb:'Buy buffs with your cash during the game and drag each onto an appliance: it keeps it until it is sold. All the way up to the God Boost for $1,000,000.', buffs:[
     { name:'Sharpen Up', cost:400, dmg:1.25 },
     { name:'Espresso Shot', cost:900, rate:1.4 },
     { name:'Eagle Eye', cost:1500, range:1.3, camo:true },
@@ -13552,12 +13618,15 @@ function stackGameMods(ids){
   const out = { names: list.map(m => m.name), rules:{}, flags:{}, towers:{}, pests:{}, buffs:[] };
   const mulKeys = { hp:1, speed:1, income:1, price:1 };
   for (const m of list){
-    for (const k in m.rules){ if (mulKeys[k]) out.rules[k] = (out.rules[k] || 1) * m.rules[k]; else if (k === 'maxTier') out.rules.maxTier = Math.min(out.rules.maxTier == null ? 5 : out.rules.maxTier, m.rules.maxTier); else out.rules[k] = m.rules[k]; }
+    for (const k in m.rules){ if (mulKeys[k]) out.rules[k] = (out.rules[k] == null ? 1 : out.rules[k]) * m.rules[k]; else if (k === 'maxTier') out.rules.maxTier = Math.min(out.rules.maxTier == null ? 5 : out.rules.maxTier, m.rules.maxTier); else out.rules[k] = m.rules[k]; }
     Object.assign(out.flags, m.flags);
-    for (const t in m.towers){ const o = out.towers[t] || (out.towers[t] = {}), s = m.towers[t]; for (const k in s){ if (k === 'ban') o.ban = true; else if (k === 'pierce') o.pierce = (o.pierce || 0) + s.pierce; else o[k] = (o[k] || 1) * s[k]; } }
-    for (const p in m.pests){ const o = out.pests[p] || (out.pests[p] = {}), s = m.pests[p]; for (const k in s) o[k] = (o[k] || 1) * s[k]; }
+    for (const t in m.towers){ const o = out.towers[t] || (out.towers[t] = {}), s = m.towers[t]; for (const k in s){ if (k === 'ban') o.ban = true; else if (k === 'pierce') o.pierce = (o.pierce || 0) + s.pierce; else o[k] = (o[k] == null ? 1 : o[k]) * s[k]; } }
+    for (const p in m.pests){ const o = out.pests[p] || (out.pests[p] = {}), s = m.pests[p]; for (const k in s) o[k] = (o[k] == null ? 1 : o[k]) * s[k]; }
   }
   for (const m of list) for (const b of (m.buffs || [])) out.buffs.push(Object.assign({}, b));
+  /* stacked multipliers stay inside the limits one mod could set */
+  for (const k in mulKeys) if (out.rules[k] != null){ const [, lo, hi] = GM_RULES[k]; out.rules[k] = Math.min(hi, Math.max(lo, out.rules[k])); }
+  for (const p in out.pests){ const o = out.pests[p]; for (const k in o){ const [, lo, hi] = GM_PEST[k]; o[k] = Math.min(hi, Math.max(lo, o[k])); } }
   return out;
 }
 /* a game takes on its mods: `fresh` for a new game (start cash and lives), not for a loaded one */
@@ -13581,27 +13650,41 @@ function applyGameMods(M, fresh){
     if (R.lives != null){ G.lives = R.lives; G.startLives = R.lives; }
   }
 }
+/* stacked mods from someone else (a co-op host): cleaned as one mod, keeping the names */
+function coopModsClean(md){
+  const c = cleanGameMod(md);
+  return { names: (Array.isArray(md.names) ? md.names : []).slice(0, 24).map(n => cleanText(n, 28, 'Mod')), rules: c.rules, flags: c.flags, towers: c.towers, pests: c.pests, buffs: c.buffs };
+}
 /* the mods for a new game: only ordinary games take them */
 function gameModsForNew(ch, ev){ return ch || ev ? null : stackGameMods(gameModsOn()); }
 function gmTower(type){ const M = G.mods; if (!M) return null; const a = M.towers.all, b = M.towers[type]; if (!a && !b) return null; return { a: a || {}, b: b || {} }; }
 function gmBanned(type){ const M = G.mods; return !!(M && M.towers[type] && M.towers[type].ban); }
 function gmCost(type){ const t = gmTower(type); return t ? (t.a.cost || 1) * (t.b.cost || 1) : 1; }
+/* scale one attack: its damage and every damaging part inside it (explosions, forks, clusters, crits, zaps...),
+   its speed, and its pierce. A `buff` inside an attack is what it gives other appliances, so it is left alone. */
+const GM_NO_SCALE = { buff:1 };
+function gmScaleDmg(o, dmg, depth){
+  if (dmg !== 1){
+    if (o.dmg > 0) o.dmg *= dmg;
+    if (o.bonusBig) o.bonusBig *= dmg;
+    if (o.bonusBoss) o.bonusBoss *= dmg;
+  }
+  if (depth > 2) return;
+  for (const k in o){ const v = o[k]; if (v && typeof v === 'object' && !Array.isArray(v) && !GM_NO_SCALE[k] && (v.dmg > 0 || depth < 2)) gmScaleDmg(v, dmg, depth + 1); }
+}
+function gmScaleAtk(a, dmg, rate, pierce){
+  if (!a || typeof a !== 'object') return;
+  gmScaleDmg(a, dmg, 0);
+  if (rate !== 1 && a.rate > 0) a.rate /= rate;
+  if (pierce && a.pierce != null) a.pierce = Math.max(1, a.pierce + pierce);
+}
 /* an appliance's stats, changed by the mods */
 function gmStats(t, s){
   const T = gmTower(t.type);
   if (!T) return;
   const dmg = (T.a.dmg || 1) * (T.b.dmg || 1), rate = (T.a.rate || 1) * (T.b.rate || 1), range = (T.a.range || 1) * (T.b.range || 1), pierce = (T.a.pierce || 0) + (T.b.pierce || 0);
   if (!s.global) s.range *= range;
-  const scale = a => {
-    if (!a || typeof a !== 'object') return;
-    if (a.dmg > 0) a.dmg *= dmg;
-    if (a.bonusBig) a.bonusBig *= dmg;
-    if (a.bonusBoss) a.bonusBoss *= dmg;
-    for (const k of ['explode', 'impact', 'radial', 'mine', 'splash', 'frag', 'stream', 'burn']) if (a[k] && a[k].dmg > 0) a[k].dmg *= dmg;
-    if (a.rate > 0) a.rate /= rate;
-    if (pierce && a.pierce != null) a.pierce = Math.max(1, a.pierce + pierce);
-  };
-  for (const id in s.atk) scale(s.atk[id]);
+  for (const id in s.atk) gmScaleAtk(s.atk[id], dmg, rate, pierce);
   if (s.aura && s.aura.dmg) s.aura.dmg *= dmg;
 }
 /* a pest as it spawns, changed by the mods */
@@ -13631,7 +13714,7 @@ function gmBuffWhy(i, t){
   if (b.max && n >= b.max) return 'You can buy ' + b.name + ' only ' + (b.max === 1 ? 'once' : b.max + ' times') + ' a game';
   if (!gmBuffOnly(b)){
     if (!t || !G.towers.includes(t)) return 'Drop it on one of your appliances';
-    if (TOWERS[t.type].hero && !b.lives) return 'Head chefs can’t take buffs';
+    if (TOWERS[t.type].hero) return 'Head chefs can’t take buffs';
     if ((t.gb || []).includes(i)) return TOWERS[t.type].name + ' already has ' + b.name;
     if (typeof Coop !== 'undefined' && Coop.on && (t.own || 0) !== Coop.actor) return 'That’s your partner’s appliance';
   }
@@ -13669,16 +13752,7 @@ function gmBuffStats(t, s){
   if (!s.global) s.range *= N.range;
   if (N.camo) s.camo = true;
   if (N.allTypes) s.allTypes = true;
-  const scale = a => {
-    if (!a || typeof a !== 'object') return;
-    if (a.dmg > 0) a.dmg *= N.dmg;
-    if (a.bonusBig) a.bonusBig *= N.dmg;
-    if (a.bonusBoss) a.bonusBoss *= N.dmg;
-    for (const k of ['explode', 'impact', 'radial', 'mine', 'splash', 'frag', 'stream', 'burn']) if (a[k] && a[k].dmg > 0) a[k].dmg *= N.dmg;
-    if (a.rate > 0) a.rate /= N.rate;
-    if (N.pierce && a.pierce != null) a.pierce += N.pierce;
-  };
-  for (const id in s.atk) scale(s.atk[id]);
+  for (const id in s.atk) gmScaleAtk(s.atk[id], N.dmg, N.rate, N.pierce);
   if (s.aura && s.aura.dmg) s.aura.dmg *= N.dmg;
 }
 function gmBuffTick(){ /* buffs no longer run out: kept so older saves and callers still work */ }
@@ -16347,7 +16421,7 @@ function coopTowerParts(maxLen){
     cur.push(row); len += s;
   }
   parts.push(cur);
-  return parts.map((rows, i) => ({ k:'t', tv: Coop.tv, i, n: parts.length, t: rows, map: G.mapId, diff: G.diff, km: isCustomMap(G.mapId) ? kitchenCopy(G.mapId) : undefined, mode: G.mode !== 'standard' ? G.mode : undefined }));
+  return parts.map((rows, i) => ({ k:'t', tv: Coop.tv, i, n: parts.length, t: rows, map: G.mapId, diff: G.diff, km: isCustomMap(G.mapId) ? kitchenCopy(G.mapId) : undefined, mode: G.mode !== 'standard' ? G.mode : undefined, md: i === 0 && G.mods ? G.mods : undefined }));
 }
 
 /* ---------------- frames, guest side ---------------- */
@@ -30247,6 +30321,8 @@ function coopGuestBegin(m){
   if (!MAPS[m.map]) return;
   closeModal();
   setupGame(m.map, DIFFS[m.diff] ? m.diff : 'medium', false, null, m.mode && MODES[m.mode] ? m.mode : 'standard');
+  /* the host's mods: the same banned appliances, prices and rules in the guest's shop */
+  if (m.md && typeof m.md === 'object' && m.md.rules) applyGameMods(coopModsClean(m.md), false);
   G.ptraps = [];
   UI.coopStarted = true;
   enterGame();
@@ -30402,38 +30478,99 @@ function coopDrawOwners(ctx){
    ===================================================================== */
 function showMods(back){
   Sfx.unlock();
-  const list = h('div', { class:'gm-list' });
-  const on = new Set(gameModsOn());
-  const ids = gameModList();
-  if (!ids.length) list.append(h('p', { class:'dly-note', text:'No mods yet. Make one, start from an example, or paste a code.' }));
-  for (const id of ids){
-    const m = gameModById(id);
-    const sw = h('input', { type:'checkbox', 'aria-label':'Use ' + m.name });
-    sw.checked = on.has(id);
-    sw.addEventListener('change', () => { setGameModOn(id, sw.checked); Sfx.play('click'); showMods(back); });
-    list.append(h('div', { class:'gm-row' + (on.has(id) ? ' on' : ''), 'data-id': id },
-      h('label', { class:'switch' }, sw, h('i')),
-      h('div', { class:'gm-txt' }, h('b', { text: m.name }), m.by ? h('span', { class:'gal-by', text:'by ' + m.by }) : null, h('span', { text: m.blurb || gameModSummary(m) }), m.blurb ? h('small', { text: gameModSummary(m) }) : null),
-      h('div', { class:'gal-acts' },
-        h('button', { class:'btn btn-small', onclick: () => showModEditor(id, () => showMods(back)) }, 'Edit'),
-        h('button', { class:'btn btn-small', onclick: () => { copyText(gameModCode(m)); toast('Mod code copied.', 'info'); } }, 'Copy code'),
-        h('button', { class:'btn btn-small', onclick: () => confirmBox('Delete ' + m.name + '?', 'The mod is gone for good. Saved games that used it keep their copy.', 'Delete', () => { deleteGameMod(id); showMods(back); }, () => showMods(back)) }, 'Delete'))));
-  }
-  const paste = h('textarea', { class:'gal-paste', rows: 2, placeholder:'Paste a mod code (KSX1:…)', 'aria-label':'Mod code' });
-  const presets = h('div', { class:'gm-presets' }, Object.keys(GM_PRESETS).map(k => h('button', { class:'gm-preset', 'data-preset': k, title: GM_PRESETS[k].blurb, onclick: () => {
-    const id = saveGameMod(Object.assign(defaultGameMod(), JSON.parse(JSON.stringify(GM_PRESETS[k]))));
-    if (!id){ toast('You have ' + GMOD_MAX + ' mods already.', 'warn'); return; }
-    Sfx.play('upgrade'); showModEditor(id, () => showMods(back));
-  } }, h('b', { text: GM_PRESETS[k].name }), h('span', { text: GM_PRESETS[k].blurb }))));
-  const n = on.size;
-  modal({ title:'Mods', lead:'Mods change the rules of your games: prices, damage, pest health and speed, starting cash and lives, banned appliances and more. Switch mods on here and they apply to every new ordinary game (not dailies, events, expeditions or the Tasting Menu). Modded games earn no medals, Dough, mastery XP or achievements.', wide:true, cls:'gamemods',
-    content:[h('p', { class:'gm-status' + (n ? ' on' : ''), text: n ? n + (n === 1 ? ' mod is' : ' mods are') + ' on: ' + gameModsOn().map(id => gameModById(id).name).join(', ') + '.' : 'No mods are on: games play as normal.' }), list,
-      h('div', { class:'dly-label', text:'Start from an example' }), presets,
-      h('div', { class:'gal-pastebox' }, paste, h('button', { class:'btn btn-small', onclick: () => {
-        try { const m = gameModFromCode(paste.value); const id = saveGameMod(m); if (!id) throw new Error('You have ' + GMOD_MAX + ' mods already.'); Sfx.play('upgrade'); toast('Added ' + m.name + '.', 'gold'); showMods(back); }
-        catch (e){ Sfx.play('error'); toast(e.message, 'warn'); }
-      } }, 'Add from code'))],
-    actions:[{ label:'Back', onClick: back || null }, { label:'Make a mod', kind:'primary', onClick: () => showModEditor(null, () => showMods(back)) }], onClose: back });
+  UI.gmTab = UI.gmTab || 'mine'; UI.gmTag = UI.gmTag || 'all';
+  const again = () => showMods(back);
+  const status = h('div', { class:'gm-status' });
+  const body = h('div', { class:'gm-body' });
+  const tabs = h('div', { class:'seg gm-tabs', role:'tablist', 'aria-label':'Show' });
+  /* the summary at the top: what is on, and what that does when the mods are put together */
+  const renderStatus = () => {
+    const on = gameModsOn();
+    status.className = 'gm-status' + (on.length ? ' on' : '');
+    status.innerHTML = '';
+    if (!on.length){ status.append(h('span', { text:'No mods are on: games play as normal.' })); return; }
+    const M = stackGameMods(on), sum = gameModSummary({ rules: M.rules, flags: M.flags, towers: M.towers, pests: M.pests, buffs: M.buffs });
+    status.append(h('div', { class:'gm-status-txt' }, h('b', { text: on.length + (on.length === 1 ? ' mod on: ' : ' mods on: ') + M.names.join(' + ') }),
+      h('span', { text: (on.length > 1 ? 'Together: ' : '') + sum }),
+      on.length > 1 ? h('small', { text:'Multipliers multiply; where two mods set the same number, the one switched on last wins.' }) : null),
+      h('button', { class:'btn btn-small', onclick: () => { for (const id of on) setGameModOn(id, false); Sfx.play('click'); again(); } }, 'Switch all off'));
+  };
+  const toggle = (id, v) => { setGameModOn(id, v); Sfx.play('click'); renderStatus(); renderTabs(); renderBody(); };
+  const renderTabs = () => {
+    tabs.innerHTML = '';
+    for (const [k, label] of [['mine', 'My mods ' + gameModList().length], ['examples', 'Examples ' + Object.keys(GM_PRESETS).length]])
+      tabs.append(h('button', { role:'tab', 'aria-selected': String(UI.gmTab === k), 'aria-pressed': String(UI.gmTab === k), onclick: () => { UI.gmTab = k; renderTabs(); renderBody(); } }, label));
+  };
+  const mine = () => {
+    const ids = gameModList(), on = new Set(gameModsOn());
+    const list = h('div', { class:'gm-list' });
+    if (!ids.length) list.append(h('div', { class:'gm-empty' }, h('b', { text:'No mods yet' }), h('span', { text:'Switch on an example, make your own, or paste a code someone sent you.' }),
+      h('div', { class:'acts-row' }, h('button', { class:'btn btn-small', onclick: () => { UI.gmTab = 'examples'; renderTabs(); renderBody(); } }, 'See the examples'), h('button', { class:'btn btn-small btn-primary', onclick: () => showModEditor(null, again) }, 'Make a mod'))));
+    for (const id of ids){
+      const m = gameModById(id);
+      const sw = h('input', { type:'checkbox', 'aria-label':'Use ' + m.name });
+      sw.checked = on.has(id);
+      sw.addEventListener('change', () => toggle(id, sw.checked));
+      list.append(h('div', { class:'gm-row' + (on.has(id) ? ' on' : ''), 'data-id': id },
+        h('label', { class:'switch', title: on.has(id) ? 'On: switch it off' : 'Off: switch it on' }, sw, h('i')),
+        h('div', { class:'gm-txt' }, h('b', { text: m.name }), m.by ? h('span', { class:'gal-by', text:'by ' + m.by }) : null, h('span', { text: m.blurb || gameModSummary(m) }), m.blurb ? h('small', { text: gameModSummary(m) }) : null),
+        h('div', { class:'gal-acts' },
+          h('button', { class:'btn btn-small', onclick: () => showModEditor(id, again) }, 'Edit'),
+          h('button', { class:'btn btn-small', onclick: () => {
+            const c = JSON.parse(JSON.stringify(m)); c.name = (m.name + ' copy').slice(0, 28); c.created = 0;
+            const nid = saveGameMod(c); if (!nid){ toast('You have ' + GMOD_MAX + ' mods already. Delete one to make room.', 'warn'); return; }
+            Sfx.play('upgrade'); toast('Copied ' + m.name + '.', 'info'); again();
+          } }, 'Duplicate'),
+          h('button', { class:'btn btn-small', onclick: () => { copyText(gameModCode(m)); toast('Mod code copied.', 'info'); } }, 'Copy code'),
+          h('button', { class:'btn btn-small', onclick: () => confirmBox('Delete ' + m.name + '?', 'The mod is gone for good. Saved games that used it keep their copy.', 'Delete', () => { deleteGameMod(id); again(); }, again) }, 'Delete'))));
+    }
+    const paste = h('textarea', { class:'gal-paste', rows: 2, placeholder:'Paste a mod code (KSX1:…)', 'aria-label':'Mod code' });
+    const add = h('button', { class:'btn btn-small', onclick: () => {
+      try {
+        const m = gameModFromCode(paste.value), had = gameModFind(m), id = gameModAdd(m);
+        if (!id) throw new Error('You have ' + GMOD_MAX + ' mods already. Delete one to make room.');
+        Sfx.play('upgrade'); toast(had ? 'You already have ' + gameModById(id).name + '.' : 'Added ' + m.name + '.', had ? 'info' : 'gold'); again();
+      } catch (e){ Sfx.play('error'); toast(e.message, 'warn'); }
+    } }, 'Add from code');
+    return [list, h('div', { class:'gal-pastebox' }, paste, add)];
+  };
+  const examples = () => {
+    const keys = Object.keys(GM_PRESETS);
+    const chips = h('div', { class:'seg gal-kinds gm-tags', role:'group', 'aria-label':'Kind' });
+    for (const k of ['all', ...Object.keys(GM_TAGS)]){
+      const n = k === 'all' ? keys.length : keys.filter(p => GM_PRESETS[p].tag === k).length;
+      if (!n) continue;
+      chips.append(h('button', { 'aria-pressed': String(UI.gmTag === k), onclick: () => { UI.gmTag = k; renderBody(); } }, (k === 'all' ? 'All' : GM_TAGS[k]) + ' ' + n));
+    }
+    const on = new Set(gameModsOn());
+    const grid = h('div', { class:'gm-presets' });
+    for (const k of keys){
+      const P = GM_PRESETS[k];
+      if (UI.gmTag !== 'all' && P.tag !== UI.gmTag) continue;
+      const have = gameModFind(P), isOn = !!(have && on.has(have));
+      grid.append(h('div', { class:'gm-preset' + (isOn ? ' on' : ''), 'data-preset': k },
+        h('div', { class:'gm-preset-top' }, h('b', { text: P.name }), P.tag ? h('em', { class:'gm-tag t-' + P.tag, text: GM_TAGS[P.tag] }) : null),
+        h('span', { text: P.blurb }),
+        h('div', { class:'gm-preset-acts' },
+          h('button', { class:'btn btn-small' + (isOn ? '' : ' btn-primary'), 'aria-pressed': String(isOn), onclick: () => {
+            if (isOn){ toggle(have, false); return; }
+            const id = gameModAdd(JSON.parse(JSON.stringify(P)));
+            if (!id){ toast('You have ' + GMOD_MAX + ' mods already. Delete one to make room.', 'warn'); return; }
+            toggle(id, true); toast(P.name + ' is on for your next new game.', 'gold');
+          } }, isOn ? 'On ✓' : 'Switch on'),
+          h('button', { class:'btn btn-small', onclick: () => {
+            const id = saveGameMod(Object.assign(defaultGameMod(), JSON.parse(JSON.stringify(P))));
+            if (!id){ toast('You have ' + GMOD_MAX + ' mods already. Delete one to make room.', 'warn'); return; }
+            Sfx.play('upgrade'); showModEditor(id, () => { UI.gmTab = 'mine'; again(); });
+          } }, 'Customise'))));
+    }
+    return [chips, grid];
+  };
+  const renderBody = () => { body.innerHTML = ''; body.append(...(UI.gmTab === 'examples' ? examples() : mine())); };
+  renderStatus(); renderTabs(); renderBody();
+  modal({ title:'Mods', lead:'Mods change the rules of your games: prices, damage, pest health and speed, starting cash and lives, banned appliances, buffs to buy and more. Mods that are on apply to every new ordinary game (not dailies, events, expeditions or the Tasting Menu). Modded games earn no medals, Dough, mastery XP or achievements.', wide:true, cls:'gamemods',
+    content:[status, tabs, body],
+    actions:[{ label:'Back', onClick: back || null }, { label:'Make a mod', kind:'primary', onClick: () => showModEditor(null, again) }], onClose: back });
 }
 /* a number field for a setting: blank means unchanged */
 function gmField(label, val, lo, hi, step, set, hint){
@@ -30442,8 +30579,15 @@ function gmField(label, val, lo, hi, step, set, hint){
   inp.addEventListener('input', () => set(inp.value === '' ? null : Number(inp.value)));
   return h('label', { class:'gm-field' }, h('span', { text: label }), inp);
 }
-function showModEditor(id, back){
-  const m = JSON.parse(JSON.stringify(id ? gameModById(id) : defaultGameMod()));
+function showModEditor(id, back, draft){
+  if (id && !gameModById(id)) id = null;
+  const m = JSON.parse(JSON.stringify(draft || (id ? gameModById(id) : defaultGameMod())));
+  let savedKey = gameModKey(id ? gameModById(id) : defaultGameMod());
+  /* leaving with changes that are not saved asks first */
+  const leave = () => {
+    if (gameModKey(m) === savedKey){ back(); return; }
+    confirmBox('Leave without saving?', 'Your changes to ' + (cleanText(m.name, 28, 'this mod')) + ' are not saved.', 'Leave', back, () => showModEditor(id, back, m));
+  };
   if (!Array.isArray(m.buffs)) m.buffs = [];
   const summary = h('p', { class:'gm-summary' });
   const refresh = () => { summary.textContent = gameModSummary(cleanGameMod(m)); };
@@ -30513,7 +30657,8 @@ function showModEditor(id, back){
     const c = cleanGameMod(m);
     const nid = saveGameMod(c, id || null);
     if (!nid){ toast('You have ' + GMOD_MAX + ' mods already.', 'warn'); return false; }
-    id = nid;
+    id = nid; savedKey = gameModKey(c);
+    const t = $('.modal h2'); if (t) t.textContent = 'Edit mod';
     if (andOn) setGameModOn(nid, true);
     Sfx.play('upgrade'); toast('Saved ' + c.name + (andOn ? ' and switched it on.' : '.'), 'gold');
     return true;
@@ -30525,7 +30670,7 @@ function showModEditor(id, back){
       h('h3', { class:'gm-h', text:'Pests' }), pBox, pPick,
       h('h3', { class:'gm-h', text:'Buffs to buy' }), h('p', { class:'dly-note', text:'Buffs appear in the shop during a game. Players buy them with their cash and drag each onto one appliance, which keeps it until it is sold. Extra lives come at once.' }), bBox, addBuff,
       h('div', { class:'dly-label', text:'What it changes' }), summary],
-    actions:[{ label:'Back', onClick: back }, { label:'Save', keep:true, onClick: () => { save(false); } }, { label:'Save and switch on', kind:'primary', onClick: () => { if (save(true)) back(); else showModEditor(id, back); } }], onClose: back });
+    actions:[{ label:'Back', onClick: leave }, { label:'Save', keep:true, onClick: () => { save(false); } }, { label:'Save and switch on', kind:'primary', onClick: () => { if (save(true)) back(); else showModEditor(id, back, m); } }], onClose: leave });
 }
 /* the new-game picker's note about the mods that are on */
 function gmNoteRow(){
@@ -33485,7 +33630,8 @@ function modal(o){
   UI.modalDismiss = o.dismissable === false ? null : (o.onClose || (() => {}));
   body.scrollTop = 0;
   const first = o.noFocus ? null : body.querySelector('.acts .btn-primary') || body.querySelector('button');
-  if (first && !IS_TOUCH) setTimeout(() => first.focus(), 30);
+  /* focus the main button without scrolling to it: a menu always opens at its top */
+  if (first && !IS_TOUCH) setTimeout(() => { first.focus({ preventScroll: true }); body.scrollTop = 0; }, 30);
 }
 function closeModal(){ $('#modal').hidden = true; UI.modalOpen = false; }
 function statBlock(pairs){ return h('div', { class:'statline' }, pairs.map(([a, b]) => h('div', { class:'stat' }, h('b', { text: b }), h('span', { text: a })))); }
