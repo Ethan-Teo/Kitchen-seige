@@ -1341,7 +1341,14 @@ function buildPanel(t){
         h('button', { 'aria-pressed': String(!t.spot && !picking), title:'Aim at pests using the targeting above', onclick: () => { t.spot = null; UI.spotPick = null; updatePanel(true); }, text:'Auto' }),
         h('button', { 'aria-pressed': String(!!t.spot || picking), title:'Pick a spot on the map to bombard', onclick: () => { UI.spotPick = picking ? null : t; updatePanel(true); if (!picking) toast(VERB + ' anywhere in the kitchen to set the target.', 'info'); }, text: picking ? 'Cancel' : t.spot ? 'Move spot' : 'Set spot' }))));
   }
-  if (!t.paragon) for (let p = 0; p < 3; p++) P.append(pathRow(t, p));
+  if (!t.paragon){
+    const rows = [];
+    for (let p = 0; p < 3; p++){ const r = pathRow(t, p); rows.push(r); P.append(r); }
+    /* celebrate a path that went up since this panel was last built */
+    const prev = UI.upSeen && UI.upSeen.id === t.id && UI.upSeen.type === t.type ? UI.upSeen.up : null;
+    UI.upSeen = { id: t.id, type: t.type, up: t.up.slice() };
+    if (prev) for (let p = 0; p < 3; p++) if (t.up[p] > prev[p]) celebratePath(rows[p], prev[p], t.up[p]);
+  }
   const ps = paragonState(t), ms = mergeState(t);
   if (ms) P.append(mergeBox(t, ms));
   else if (ps) P.append(paragonBox(t, ps));
@@ -1382,29 +1389,55 @@ function sellButton(t, note){
     else { UI.sellArmed = 2.5; updatePanel(true); }
   } }, UI.sellArmed > 0 ? 'Confirm: sell for ' + money(sellValue(t)) : 'Sell for ' + money(sellValue(t)));
 }
+/* an upgrade path as a card in its colour: the tier it is on, a ladder of five tiers on a track that fills
+   as it climbs (pick a tier to buy straight up to it), every upgrade's name, and the next one to buy */
+const ROMAN_T = ['', 'I', 'II', 'III', 'IV', 'V'];
+function pcFill(tier){ return tier <= 1 ? 0 : (tier - 1) / 4 * 100; }
+const PC_CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5l4.6 3.6L12 5l4.4 7.1L21 8.5l-1.9 10H4.9z" fill="currentColor" stroke="#8a5a0c" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="4.2" r="1.7" fill="#fff4c2" stroke="#8a5a0c" stroke-width="1"/><path d="M5.2 16.2h13.6" stroke="#fff4c2" stroke-width="1.4" stroke-linecap="round"/></svg>';
 function pathRow(t, p){
   const T = TOWERS[t.type], path = T.paths[p], tier = t.up[p];
-  const row = h('div', { class:'path', style: '--pc:' + PATH_COLORS[p] });
-  const pips = h('span', { class:'pips', 'data-p': p, role:'group', 'aria-label': 'Tier ' + tier + ' of 5. Pick a square to upgrade up to that tier.' });
+  const st = upgradeState(t, p);
+  const row = h('div', { class:'path pc' + (tier >= 5 ? ' t5' : '') + (st.closed ? ' shut' : ''), 'data-path': p, style: '--pc:' + PATH_COLORS[p] + ';--fill:' + pcFill(tier) + '%' });
+  const curName = () => t.up[p] ? path.ups[t.up[p] - 1].name : 'Not upgraded';
+  const sub = h('small', { class:'pc-sub', text: path.name });
+  const cur = h('b', { class:'path-cur', text: curName() });
+  const pips = h('span', { class:'pips', 'data-p': p, role:'group', 'aria-label': path.name + ': tier ' + tier + ' of 5. Pick a tier to upgrade straight up to it.' });
   for (let i = 0; i < 5; i++){
-    const pip = h('button', { class: i < tier ? 'on' : '', 'data-tier': i + 1, onclick: ev => { ev.stopPropagation(); buyToTier(p, i + 1); } });
+    const pip = h('button', { class: i < tier ? 'on' : '', 'data-tier': i + 1, 'aria-label': 'Tier ' + (i + 1) + ': ' + path.ups[i].name, onclick: ev => { ev.stopPropagation(); buyToTier(p, i + 1); } }, h('span', { text: ROMAN_T[i + 1] }));
     pip.addEventListener('pointerenter', () => {
       for (const q of pips.children) q.classList.toggle('pre', +q.dataset.tier <= i + 1 && !q.classList.contains('on'));
-      const cur = row.querySelector('.path-cur'); if (!cur || i + 1 <= t.up[p]) return;
+      cur.textContent = path.ups[i].name; cur.classList.add('hint');
+      if (i + 1 <= t.up[p]){ sub.textContent = 'Tier ' + ROMAN_T[i + 1] + ' · owned'; row.classList.remove('previewing'); return; }
       const plan = planToTier(t, p, i + 1);
-      cur.textContent = plan.full ? 'To tier ' + (i + 1) + ': ' + money(plan.cost) : plan.why;
-      cur.classList.add('hint');
+      sub.textContent = plan.full ? 'Tier ' + ROMAN_T[i + 1] + ' · ' + money(plan.cost) + (plan.steps > 1 ? ' for ' + plan.steps + ' tiers' : '') : plan.why;
+      row.style.setProperty('--pre', pcFill(i + 1) + '%');
+      row.classList.add('previewing');
     });
     pips.append(pip);
   }
   pips.addEventListener('pointerleave', () => {
     for (const q of pips.children) q.classList.remove('pre');
-    const cur = row.querySelector('.path-cur'); if (cur){ cur.textContent = t.up[p] ? path.ups[t.up[p] - 1].name : 'Not upgraded'; cur.classList.remove('hint'); }
+    cur.textContent = curName(); cur.classList.remove('hint'); sub.textContent = path.name;
+    row.classList.remove('previewing');
   });
-  row.append(h('div', { class:'path-head' }, h('span', { text: path.name }), pips, h('span', { class:'path-cur', text: tier ? path.ups[tier - 1].name : 'Not upgraded' })));
-  const st = upgradeState(t, p);
+  row.append(h('div', { class:'pc-head' },
+    h('span', { class:'pc-num', 'aria-hidden':'true', text: String(p + 1) }),
+    h('span', { class:'pc-title' }, sub, cur),
+    h('span', { class:'pc-tier' + (tier ? '' : ' base'), text: tier ? 'Tier ' + ROMAN_T[tier] : 'Base' })));
+  row.append(h('div', { class:'pc-ladder' }, h('span', { class:'pc-track' }, h('i', { class:'pc-fill' }), h('i', { class:'pc-pre' })), pips));
+  /* every upgrade on the path: the ones owned in its colour, the next in bold */
+  const names = h('div', { class:'pc-names', 'aria-hidden':'true' });
+  path.ups.forEach((u, i) => {
+    if (i) names.append(h('span', { class:'pc-sep', text:'›' }));
+    names.append(h('span', { class: i < tier ? 'own' : i === tier ? 'nx' : '', text: u.name }));
+  });
+  row.append(names);
   if (st.max){
-    row.append(h('div', { class:'upg max' }, iconCanvas(Art.towerIcon(t.type, 64, t.up)), h('span', {}, h('b', { text:'Fully upgraded' }), h('small', { text: path.ups[4].desc }))));
+    const crown = h('span', { class:'pc-crown' }); crown.innerHTML = PC_CROWN;
+    row.append(h('div', { class:'upg max' },
+      h('span', { class:'upg-pic' }, iconCanvas(Art.towerIcon(t.type, 64, t.up))),
+      h('span', { class:'upg-txt' }, h('em', { text:'Fully upgraded' }), h('b', { text: path.ups[4].name }), h('small', { text: path.ups[4].desc })),
+      crown));
     return row;
   }
   const u = path.ups[tier];
@@ -1416,12 +1449,34 @@ function pathRow(t, p){
     notes.push(h('small', { class:'lock-note', text: st.why + ': ' + fmt(xp) + ' / ' + fmt(need) + ' XP' }));
     notes.push(h('span', { class:'xpbar' }, h('i', { style: { width: clamp((xp - prev) / (need - prev) * 100, 0, 100) + '%' } })));
   }
+  const lead = st.closed ? 'Path closed' : st.mastery ? 'Locked · Tier ' + ROMAN_T[tier + 1] : 'Next · Tier ' + ROMAN_T[tier + 1];
   const btn = h('button', { class:'upg', 'data-p': p, title: u.name + ' (' + [',', '.', '/'][p] + ')', onclick: () => buyUpgrade(p) },
-    iconCanvas(Art.towerIcon(t.type, 64, nextUp)),
-    h('span', {}, h('b', { text: u.name }), h('small', { text: u.desc }), notes),
+    h('span', { class:'upg-pic' }, iconCanvas(Art.towerIcon(t.type, 64, nextUp))),
+    h('span', { class:'upg-txt' }, h('em', { text: lead }), h('b', { text: u.name }), h('small', { text: u.desc }), notes),
     h('span', { class:'price num' }));
   row.append(btn);
   return row;
+}
+/* a path just went up: its track fills from where it was, the new tiers pop in turn, a flash sweeps the card
+   and confetti bursts from the new tier (gold at tier 5) */
+function celebratePath(row, from, to){
+  if (!row) return;
+  row.classList.add('just'); if (to >= 5) row.classList.add('just5');
+  row.style.setProperty('--fill', pcFill(from) + '%');
+  requestAnimationFrame(() => requestAnimationFrame(() => row.style.setProperty('--fill', pcFill(to) + '%')));
+  const pips = row.querySelectorAll('.pips button');
+  for (let n = from + 1; n <= to; n++){ const q = pips[n - 1]; if (q){ q.classList.add('pop'); q.style.animationDelay = ((n - from - 1) * 0.09).toFixed(2) + 's'; } }
+  const tierBadge = row.querySelector('.pc-tier'); if (tierBadge) tierBadge.classList.add('pop');
+  if (lowFx()) return;
+  const q = pips[to - 1], lad = row.querySelector('.pc-ladder');
+  if (!q || !lad) return;
+  const x = q.offsetLeft + q.offsetWidth / 2, y = q.offsetTop + q.offsetHeight / 2, n = to >= 5 ? 24 : 14, delay = ((to - from - 1) * 0.09).toFixed(2);
+  for (let i = 0; i < n; i++){
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.4, d = 20 + Math.random() * 30;
+    const c = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? 'var(--pc)' : to >= 5 ? '#ffd166' : 'var(--butter)';
+    lad.append(h('i', { class:'pc-bit', 'aria-hidden':'true', style: '--x:' + x + 'px;--y:' + y + 'px;--dx:' + (Math.cos(a) * d).toFixed(1) + 'px;--dy:' + (Math.sin(a) * d * 0.8 - 8).toFixed(1) + 'px;--r:' + Math.round(Math.random() * 540 - 270) + 'deg;--c:' + c + ';animation-delay:' + delay + 's' }));
+  }
+  setTimeout(() => { for (const b of lad.querySelectorAll('.pc-bit')) b.remove(); }, 1500);
 }
 function paragonBox(t, ps){
   const T = TOWERS[t.type];
@@ -1524,6 +1579,7 @@ function refreshPanel(t){
       }
       if (q.title !== title) q.title = title;
       q.classList.toggle('can', cls === 'can'); q.classList.toggle('poor', cls === 'poor'); q.classList.toggle('no', cls === 'no');
+      q.classList.toggle('next', n === t.up[p] + 1);
     }
   }
   for (const btn of $$('#tpanel .upg[data-p]')){
@@ -1531,8 +1587,9 @@ function refreshPanel(t){
     const st = upgradeState(t, p);
     btn.classList.remove('can', 'poor', 'locked', 'closed');
     const pr = btn.querySelector('.price');
+    const row = btn.closest('.path'); if (row) row.classList.toggle('shut', !!st.closed);
     if (st.closed){ btn.classList.add('closed'); pr.textContent = 'Closed'; }
-    else if (st.mastery){ btn.classList.add('locked'); pr.textContent = 'Locked'; }
+    else if (st.mastery){ btn.classList.add('locked'); pr.textContent = '🔒 Locked'; }
     else if (st.ok){ const ok = canAfford(st.cost); btn.classList.add(ok ? 'can' : 'poor'); const txt = money(st.cost); if (pr.textContent !== txt) pr.textContent = txt; }
   }
   const pb = $('#paragon-btn');

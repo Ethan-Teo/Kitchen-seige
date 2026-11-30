@@ -820,6 +820,10 @@ function upgradeTower(t, p){
     const c = PATH_COLORS[p];
     for (let i = 0; i < (t.up[p] === 5 ? 40 : 16); i++){ const a = rand(0, TAU), v = rand(40, 140); part(t.x, t.y, Math.cos(a) * v, Math.sin(a) * v - 20, 0.7, i % 3 ? c : '#ffffff', 3, 'spark'); }
     G.fx.push({ k:'ring', x:t.x, y:t.y, r0:t.size, r1:t.size + 40, t:0, life:0.45, c, w:3 });
+    /* a beam of light with the new tier (buying several tiers at once shows only the last) */
+    const P = TOWERS[t.type] && TOWERS[t.type].paths && TOWERS[t.type].paths[p];
+    G.fx = G.fx.filter(f => f.k !== 'upbeam' || f.id !== t.id);
+    G.fx.push({ k:'upbeam', id:t.id, x:t.x, y:t.y, r:t.size, t:0, life: t.up[p] === 5 ? 1.5 : 1.0, c, tier: t.up[p], name: P && P.ups[t.up[p] - 1] ? P.ups[t.up[p] - 1].name : '' });
   }
   return true;
 }
@@ -980,6 +984,8 @@ function makeParagon(t){
     G.shake = 0.5;
     for (let i = 0; i < 90; i++){ const a = rand(0, TAU), v = rand(60, 260); part(t.x, t.y, Math.cos(a) * v, Math.sin(a) * v, 1.2, i % 2 ? '#ffd166' : '#fff4c2', 4, 'spark'); }
     G.fx.push({ k:'ring', x:t.x, y:t.y, r0:10, r1:220, t:0, life:0.9, c:'#ffd166', w:6 });
+    G.fx = G.fx.filter(f => f.k !== 'upbeam' || f.id !== t.id);
+    G.fx.push({ k:'upbeam', id:t.id, x:t.x, y:t.y, r:t.size, t:0, life:1.8, c:'#ffd166', tier:6, name: TOWERS[t.type].paragon ? TOWERS[t.type].paragon.name : '' });
   }
   return true;
 }
@@ -1325,6 +1331,22 @@ function pushProj(x, y, ang, spd, life, spec, tw, target){
     pierce: spec.pierce || 1, pierce0: spec.pierce || 1, hit: new Set(), target: target || null, spin: Math.random() * TAU, done: false, hitSomething: false, curve: spec.spiral ? 2.4 : 0 };
   G.projs.push(p);
   return p;
+}
+/* how a shot looks: the tier of the appliance that threw it (6 for a paragon) */
+function shotTier(tw){
+  if (!tw) return 0;
+  if (tw.paragon) return 6;
+  const u = tw.up;
+  return u ? Math.max(u[0] | 0, u[1] | 0, u[2] | 0) : 0;
+}
+/* where a shot lands: sparks, and its trail fading out (drawing only; mini for each pest a piercing shot passes) */
+function shotImpact(p, mini){
+  if (!G.vis || lowFx() || G.fx.length > (mini ? 150 : 240)) return;
+  if (p.x < -10 || p.x > W + 10 || p.y < -10 || p.y > H + 10) return;
+  const sp = p.spec;
+  if (!sp || sp.sprite === 'obj') return;
+  G.fx.push({ k:'impact', x: p.x, y: p.y, t: 0, life: mini ? 0.2 : p.hitSomething ? 0.34 : 0.26, sp: sp.sprite, c: sp.color, s: p.size || 5, tl: shotTier(p.tw),
+    mini: !!mini, fizzle: !mini && !p.hitSomething, seed: Math.random() * TAU, ang: Math.atan2(p.vy, p.vx), tr: !mini && p._tr && p._tr.length > 3 ? p._tr.slice(-24) : null });
 }
 function spawnFrags(x, y, f, tw){
   const off = Math.random() * TAU;
@@ -2555,6 +2577,7 @@ function updateProjs(dt){
       if (sp.explode){ explodeAt(p.x, p.y, sp.explode, p.tw, sp); landZone(p.x, p.y, sp, p.tw); p.done = true; p.exploded = true; break; }
       p.hit.add(e.id);
       applyHit(e, sp, p.tw);
+      if (p.pierce0 > 1 && p.pierce > 1) shotImpact(p, true);
       if (p.edge && !e.dead) damage(e, p.edge, 'normal', p.tw, null);
       if (sp.burst) explodeAt(e.x, e.y, sp.burst, p.tw, null);
       if (sp.zap) chainFrom(e, sp.zap, p.tw, []);
@@ -2568,6 +2591,7 @@ function updateProjs(dt){
     }
     if (!p.done && (p.life <= 0 || (!p.orbR && (p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60)))){ p.done = true; p.expired = true; }
     if (p.done){
+      shotImpact(p, false);
       if (p.expired && sp.explode && sp.expireExplode && p.x > 0 && p.x < W && p.y > 0 && p.y < H){ explodeAt(p.x, p.y, sp.explode, p.tw, sp); landZone(p.x, p.y, sp, p.tw); }
       else if (!sp.explode && sp.frag && p.hitSomething) spawnFrags(p.x, p.y, sp.frag, p.tw);
       if (sp.split) for (let i = 0; i < sp.split.count; i++) pushProj(p.x, p.y, rand(0, TAU), sp.split.speed, sp.split.life, sp.split, p.tw);
