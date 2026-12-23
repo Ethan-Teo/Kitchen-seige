@@ -12,9 +12,9 @@
    kitchen is deleted. Share codes start KSM1:.
    ===================================================================== */
 const KITCHEN_MAX = 24, KITCHEN_PREFIX = 'KSM1:', KM_TRAILS = 3, KM_POINTS = 40, KM_WATER_MAX = 4, KM_DECO_MAX = 30, KM_MIN_LEN = 900;
-const KM_THEMES = { block:'Butcher block (wood)', diner:'Diner (checkerboard)', pantry:'Pantry (kraft paper)', freezer:'Freezer (steel)' };
+const KM_THEMES = { block:'Butcher block (wood)', diner:'Diner (checkerboard)', pantry:'Pantry (kraft paper)', freezer:'Freezer (steel)', bakery:'Bakery (marble)' };
 const KM_WATER = { sink:'Sink', soda:'Soda spill', puddle:'Puddle', melt:'Meltwater' };
-const KM_DECO_NAMES = { board:'Cutting board', lemons:'Lemons', pin:'Rolling pin', garlic:'Garlic', salt:'Salt shaker', herbs:'Herbs', flour:'Flour dust', stool:'Stool', booth:'Booth', jukebox:'Jukebox', jar:'Jar', can:'Can', box:'Box', sack:'Sack', crate:'Crate', peas:'Frozen peas', pillar:'Pillar', frost:'Frost' };
+const KM_DECO_NAMES = { board:'Cutting board', lemons:'Lemons', pin:'Rolling pin', garlic:'Garlic', salt:'Salt shaker', herbs:'Herbs', flour:'Flour dust', stool:'Stool', booth:'Booth', jukebox:'Jukebox', jar:'Jar', can:'Can', box:'Box', sack:'Sack', crate:'Crate', peas:'Frozen peas', pillar:'Pillar', frost:'Frost', cake:'Cake', cupcakes:'Cupcakes', eggs:'Eggs', bowl:'Mixing bowl', whisk:'Whisk', macarons:'Macarons', sugar:'Sprinkles' };
 /* each prop's size and whether it blocks building, taken from the built-in kitchens */
 const KM_DECO = (() => {
   const out = {};

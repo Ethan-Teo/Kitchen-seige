@@ -72,7 +72,7 @@ function riceBurst(t, a, mul, list){
 }
 /* the attack: when the rice is ready, serve it (and everything kept warm); with nobody near, keep a pot warm */
 function riceFire(t, a, id){
-  if (a.kind !== 'cook') return false;
+  if (a.kind !== 'cook') return pinFire(t, a, id);
   const list = ricePests(t, a);
   if (!list.length){
     if (a.store && (t.riceStore || 0) < a.store){ t.riceStore = (t.riceStore || 0) + 1; return true; }

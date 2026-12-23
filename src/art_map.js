@@ -26,6 +26,7 @@ const MapArt = (() => {
     diner:   { border:'#5e161c', shadow:'rgba(0,0,0,0.35)' },
     pantry:  { border:'#7d5a2c', shadow:'rgba(0,0,0,0.35)' },
     freezer: { border:'#2a3a44', shadow:'rgba(20,40,60,0.35)' },
+    bakery:  { border:'#b9874a', shadow:'rgba(90,60,30,0.24)' },
   };
 
   function strokePaths(g, paths, width, color, dash){
@@ -166,6 +167,47 @@ const MapArt = (() => {
   }
 
   /* ---------- decorations ---------- */
+  /* the bakery: a white marble counter with grey veins, dusted with flour and sugar */
+  function bgBakery(g, rnd){
+    g.fillStyle = '#f1eee8'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 26; i++){
+      const tone = 0.5 + rnd() * 0.5;
+      g.fillStyle = 'rgba(' + Math.round(225 + tone * 20) + ',' + Math.round(222 + tone * 18) + ',' + Math.round(215 + tone * 18) + ',0.55)';
+      ell(g, rnd() * W, rnd() * H, 60 + rnd() * 160, 30 + rnd() * 90, rnd() * Math.PI); g.fill();
+    }
+    /* the veins: long wandering grey lines with thinner branches */
+    for (let i = 0; i < 14; i++){
+      let x = rnd() * W, y = rnd() * H, a = rnd() * TAU;
+      const w0 = 0.6 + rnd() * 1.6, n = 30 + Math.floor(rnd() * 40);
+      g.strokeStyle = 'rgba(120,124,130,' + (0.14 + rnd() * 0.16) + ')'; g.lineWidth = w0; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < n; k++){
+        a += (rnd() - 0.5) * 0.7; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y);
+        if (rnd() < 0.06){ g.stroke(); g.save(); g.lineWidth = w0 * 0.45; g.beginPath(); g.moveTo(x, y); let bx = x, by = y, ba = a + (rnd() < 0.5 ? 1 : -1) * (0.6 + rnd()); for (let m = 0; m < 10; m++){ ba += (rnd() - 0.5) * 0.8; bx += Math.cos(ba) * 7; by += Math.sin(ba) * 7; g.lineTo(bx, by); } g.stroke(); g.restore(); g.beginPath(); g.moveTo(x, y); }
+      }
+      g.stroke();
+    }
+    /* flour dusting and a few sugar crystals */
+    for (let i = 0; i < 9; i++){
+      const x = rnd() * W, y = rnd() * H, r = 40 + rnd() * 70;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      for (let k = 0; k < 24; k++){ const an = rnd() * TAU, d = rnd() * r * 0.8; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x + Math.cos(an) * d, y + Math.sin(an) * d, 1.2, 1.2); }
+    }
+    for (let i = 0; i < 140; i++){ g.fillStyle = 'rgba(255,255,255,' + (0.5 + rnd() * 0.4) + ')'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 1.4, 1 + rnd() * 1.4); }
+    const lg = g.createLinearGradient(0, 0, W, H);
+    lg.addColorStop(0, 'rgba(255,255,255,0.18)'); lg.addColorStop(0.6, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(120,100,80,0.10)');
+    g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  }
+  /* the trail: baking parchment, folded and lightly browned in spots */
+  function parchmentTexture(g, rnd){
+    g.fillStyle = '#efdfbd'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,120,70,0.13)'; g.lineWidth = 1;
+    for (let d = -H; d < W; d += 34){ g.beginPath(); g.moveTo(d, 0); g.lineTo(d + H * 0.6, H); g.stroke(); }
+    for (let i = 0; i < 90; i++){ const x = rnd() * W, y = rnd() * H, r = 3 + rnd() * 9; g.fillStyle = 'rgba(190,140,80,' + (0.06 + rnd() * 0.1) + ')'; ell(g, x, y, r, r * (0.5 + rnd() * 0.5), rnd() * 3); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    for (let i = 0; i < 40; i++) g.fillRect(rnd() * W, rnd() * H, 20 + rnd() * 40, 1);
+  }
   function shadowBlob(g, x, y, rx, ry){ g.fillStyle = 'rgba(0,0,0,0.22)'; ell(g, x, y, rx, ry); g.fill(); }
   function deco(g, d, rnd){
     switch (d.k){
@@ -192,6 +234,92 @@ const MapArt = (() => {
         const ls = [[-9, -6], [8, -8], [0, 8], [-11, 9], [11, 7]];
         for (const [lx, ly] of ls){ ell(g, d.x + lx, d.y + ly, 9, 7, rnd()); fillStroke(g, '#f5d23c', '#c9a51c', 1.2); ell(g, d.x + lx - 2, d.y + ly - 2, 3, 2); g.fillStyle = 'rgba(255,255,255,0.55)'; g.fill(); }
         ell(g, d.x + 14, d.y - 14, 7, 3, -0.6); fillStroke(g, '#4f9a45', '#2f6d2a', 1);
+        break;
+      }
+      /* ---- the bakery's props ---- */
+      case 'cake': {
+        /* a cake on a stand: the bigger it is, the more tiers (a wedding cake has three) */
+        const tiers = d.r >= 80 ? 3 : d.r >= 50 ? 2 : 1;
+        shadowBlob(g, d.x + 6, d.y + 8, d.r, d.r * 0.92);
+        circle(g, d.x, d.y, d.r); fillStroke(g, '#f4f6f6', '#b8c2c7', 2);
+        circle(g, d.x, d.y, d.r - 4); g.strokeStyle = 'rgba(150,160,166,0.45)'; g.lineWidth = 1; g.stroke();
+        for (let i = 0; i < tiers; i++){
+          const r = (d.r - 8) * (1 - i * 0.3), pink = i % 2 === 1;
+          circle(g, d.x, d.y, r); fillStroke(g, pink ? '#f7d3dc' : '#fffaf2', pink ? '#d99aa9' : '#d9cbb4', 1.5);
+          /* piped pearls round each tier */
+          const n = Math.max(10, Math.round(r * 0.55));
+          for (let k = 0; k < n; k++){ const a = k / n * TAU; circle(g, d.x + Math.cos(a) * (r - 3), d.y + Math.sin(a) * (r - 3), 2.1); fillStroke(g, '#ffffff', 'rgba(190,170,150,0.7)', 0.6); }
+        }
+        if (tiers >= 3){
+          /* the topper: two little figures under an arch of sugar flowers */
+          for (let k = 0; k < 7; k++){ const a = -Math.PI * 0.95 + k * 0.32; circle(g, d.x + Math.cos(a) * 15, d.y + 4 + Math.sin(a) * 15, 3.4); fillStroke(g, k % 2 ? '#f278b4' : '#ffd1e6', '#c9507a', 0.7); }
+          circle(g, d.x - 4, d.y + 2, 4); fillStroke(g, '#2a2220', '#000', 0.6); circle(g, d.x + 4, d.y + 2, 4); fillStroke(g, '#ffffff', '#b8c2c7', 0.6);
+        } else {
+          /* strawberries on top */
+          for (const [sx, sy] of [[-8, -5], [7, -7], [0, 8], [-10, 9], [10, 6]]){ ell(g, d.x + sx, d.y + sy, 5, 6, 0.4); fillStroke(g, '#e2383f', '#9a1f24', 1); ell(g, d.x + sx, d.y + sy - 5, 3, 1.6); g.fillStyle = '#4f9a45'; g.fill(); }
+        }
+        break;
+      }
+      case 'cupcakes': {
+        g.fillStyle = 'rgba(70,50,30,0.22)'; rr(g, d.x + 5, d.y + 7, d.w, d.h, 10); g.fill();
+        rr(g, d.x, d.y, d.w, d.h, 10); fillStroke(g, '#8f9aa0', '#4d585d', 2);
+        const cols = Math.max(2, Math.round(d.w / 34)), rows = Math.max(1, Math.round(d.h / 34)), cw = d.w / cols, ch = d.h / rows;
+        const frost = ['#f7d3dc', '#ffd166', '#bfe9ff', '#d9f2c4', '#e8d4ff', '#ffffff'];
+        let k = 0;
+        for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++){
+          const cx = d.x + cw * (i + 0.5), cy = d.y + ch * (j + 0.5), r = Math.min(cw, ch) * 0.4;
+          circle(g, cx, cy, r + 2); fillStroke(g, '#c98a45', '#8a5a2b', 1);
+          circle(g, cx, cy, r); fillStroke(g, frost[k % frost.length], 'rgba(0,0,0,0.15)', 1);
+          g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, r * 0.55, 0.3, 4.4); g.stroke();
+          circle(g, cx + r * 0.2, cy - r * 0.25, 2.2); g.fillStyle = '#e2383f'; g.fill();
+          k++;
+        }
+        break;
+      }
+      case 'eggs': {
+        g.fillStyle = 'rgba(70,50,30,0.22)'; rr(g, d.x + 4, d.y + 6, d.w, d.h, 8); g.fill();
+        rr(g, d.x, d.y, d.w, d.h, 8); fillStroke(g, '#c9c2b4', '#958c7c', 1.6);
+        const cols = Math.max(2, Math.round(d.w / 22)), rows = 2, cw = d.w / cols, ch = d.h / rows;
+        for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++){
+          const cx = d.x + cw * (i + 0.5), cy = d.y + ch * (j + 0.5);
+          circle(g, cx, cy, Math.min(cw, ch) * 0.46); g.fillStyle = 'rgba(120,110,95,0.25)'; g.fill();
+          ell(g, cx, cy - 1, Math.min(cw, ch) * 0.36, Math.min(cw, ch) * 0.42); fillStroke(g, (i + j) % 3 ? '#fbf3e6' : '#f0d8b8', '#cbb79a', 0.8);
+          ell(g, cx - 2, cy - 4, 2.4, 1.4, -0.5); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fill();
+        }
+        break;
+      }
+      case 'bowl': {
+        shadowBlob(g, d.x + 5, d.y + 7, d.r, d.r * 0.9);
+        circle(g, d.x, d.y, d.r); fillStroke(g, '#dfe5e8', '#8f9aa0', 2.2);
+        circle(g, d.x, d.y, d.r - 6); fillStroke(g, '#f2dca4', '#c9a36a', 1.2);
+        g.strokeStyle = 'rgba(200,160,90,0.6)'; g.lineWidth = 1.2;
+        for (let k = 0; k < 3; k++){ g.beginPath(); g.arc(d.x + 2, d.y + 1, (d.r - 10) * (0.3 + k * 0.25), k, k + 3.6); g.stroke(); }
+        /* the whisk resting in it */
+        g.save(); g.translate(d.x + d.r * 0.2, d.y - d.r * 0.1); g.rotate(-0.7);
+        rr(g, 0, -2.2, d.r * 1.1, 4.4, 2.2); fillStroke(g, '#7a5a3a', '#4a3020', 1);
+        g.strokeStyle = '#c9d2d6'; g.lineWidth = 1.2; for (const w of [-5, 0, 5]){ g.beginPath(); g.ellipse(-8, 0, 12, Math.abs(w) + 2.5, 0, 0, TAU); g.stroke(); }
+        g.restore();
+        break;
+      }
+      case 'whisk': {
+        g.save(); g.translate(d.x, d.y); g.rotate(-0.5);
+        g.fillStyle = 'rgba(60,50,40,0.2)'; ell(g, 4, 6, d.r * 1.1, 7); g.fill();
+        rr(g, 2, -3, d.r * 1.05, 6, 3); fillStroke(g, '#2a9d8f', '#1d6f65', 1);
+        g.strokeStyle = '#b8c2c7'; g.lineWidth = 1.4; for (const w of [3, 6.5, 10]){ g.beginPath(); g.ellipse(-d.r * 0.45, 0, d.r * 0.55, w, 0, 0, TAU); g.stroke(); }
+        g.restore();
+        break;
+      }
+      case 'macarons': {
+        shadowBlob(g, d.x + 4, d.y + 6, d.r, d.r * 0.9);
+        circle(g, d.x, d.y, d.r); fillStroke(g, '#ffffff', '#c9b9a8', 1.6);
+        const cols = ['#f7b8c8', '#c9e7a6', '#f6d36b', '#c8b4f2', '#a6dcf2', '#f2b48a'], n = 6;
+        for (let k = 0; k < n; k++){ const a = k / n * TAU + 0.3, x = d.x + Math.cos(a) * d.r * 0.52, y = d.y + Math.sin(a) * d.r * 0.52; circle(g, x, y, d.r * 0.3); fillStroke(g, cols[k], shade(cols[k], -0.3), 1); circle(g, x - 1.5, y - 1.5, d.r * 0.1); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fill(); }
+        circle(g, d.x, d.y, d.r * 0.3); fillStroke(g, '#f7b8c8', shade('#f7b8c8', -0.3), 1);
+        break;
+      }
+      case 'sugar': {
+        const cols = ['#f278b4', '#ffd166', '#7ee07a', '#7fb3ff', '#ffffff', '#ff9a3c'];
+        for (let k = 0; k < 70; k++){ const a = rnd() * TAU, r = Math.sqrt(rnd()) * d.r; g.save(); g.translate(d.x + Math.cos(a) * r, d.y + Math.sin(a) * r); g.rotate(rnd() * Math.PI); g.fillStyle = cols[k % cols.length]; rr(g, -2.2, -0.8, 4.4, 1.6, 0.8); g.fill(); g.restore(); }
         break;
       }
       case 'pin': {
@@ -493,7 +621,7 @@ const MapArt = (() => {
     g.fillStyle = lg; g.fillRect(0, 0, W, H);
   }
   /* how thick each kitchen's trail is in 3D: a cutting mat, a runner, a strip of paper, a steel walkway */
-  const TRAIL_T = { block: 2.5, diner: 3, pantry: 1.6, freezer: 4 };
+  const TRAIL_T = { block: 2.5, diner: 3, pantry: 1.6, freezer: 4, bakery: 2 };
   /* render(id, k): the map's background at scale k. In 3D its props are models; with opt.split they are left out of
      the picture and listed on it (canvas.props, back to front) to be drawn among the appliances. */
   function render(mapId, k, opt){
@@ -514,6 +642,7 @@ const MapArt = (() => {
     if (M.theme === 'block') bgBlock(g, rnd);
     else if (M.theme === 'diner') bgDiner(g, rnd);
     else if (M.theme === 'pantry') bgPantry(g, rnd);
+    else if (M.theme === 'bakery') bgBakery(g, rnd);
     else bgFreezer(g, rnd);
     if (d3) floorLight(g);
     for (const d of M.deco) if (!d.solid) deco(g, d, rnd);
@@ -543,6 +672,9 @@ const MapArt = (() => {
     } else if (M.theme === 'pantry'){
       g.drawImage(maskedLayer(k, paths, PATH_W, g2 => kraftTexture(g2, mulberry32(7))), 0, 0, W, H);
       strokePaths(g, paths, 2, 'rgba(120,85,40,0.55)', [10, 9]);
+    } else if (M.theme === 'bakery'){
+      g.drawImage(maskedLayer(k, paths, PATH_W, g2 => parchmentTexture(g2, mulberry32(11))), 0, 0, W, H);
+      strokePaths(g, paths, 4, 'rgba(255,255,255,0.7)', [1, 11]);
     } else {
       g.drawImage(maskedLayer(k, paths, PATH_W, gratingTexture), 0, 0, W, H);
       strokePaths(g, paths, PATH_W + 2, 'rgba(230,246,255,0.35)', [2, 7]);

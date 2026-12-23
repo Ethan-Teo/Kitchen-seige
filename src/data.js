@@ -1335,8 +1335,43 @@ const TOWERS = {
         balls:{ kind:'proj', rate:0.35/k, dmg:80+dd*8, pierce:4, speed:480, size:7, type:'normal', sprite:'shape', shape:'orb', color:'#fbf7ea', count:5, spread:0.3, rangeAbs:280, ignoreImmune:true, slow:{ mult:0.6, dur:1.5, bigMult:0.8 } },
       }, abilities:[{ id:'valve', cd:35, n:8, every:0.25, mul:6 }, { id:'mochi', cd:40, dur:4, dmg:8000+dd*800, bonusBig:Math.round((16000+dd*1600)*big), big:true, bossSlow:0.55 }, { id:'serve', cd:20 }] }; } },
   },
+  /* ------------------------------------------------------- ROLLING PIN */
+  pin: {
+    name:'Rolling Pin', cost:350, size:17, hot:'}', faction:'prep',
+    blurb:'Sets a rolling pin down on the trail just ahead of the pests and rolls it back toward the entrance, flattening every pest in the way, head on. Pins roll along the floor, so they miss flying pests until they learn to bounce. Make them heavier, roll out dough that slows and glues, or run a whole bakery line of pins.',
+    base:{ range:150, atk:{ main:{ kind:'roll', rate:1.5, dmg:1, pierce:8, reach:190, speed:300, width:12, type:'normal' } } },
+    paths:[
+      { name:'Heavy Pin', ups:[
+        { name:'Marble Pin', cost:200, desc:'A cold marble pin: +1 damage, and it crushes 4 more pests.', apply:s=>{ const a=s.atk.main; a.dmg += 1; a.pierce += 4; } },
+        { name:'Weighted Handles', cost:340, desc:'Pins roll 30% further and knock small pests 14 back up the trail.', apply:s=>{ const a=s.atk.main; a.reach *= 1.3; a.knock = 14; } },
+        { name:'Steamroller', cost:1500, desc:'A cast-iron roller: +3 damage, +15 to vehicles. It cracks armor and flattens small pests for 0.5s.', apply:s=>{ const a=s.atk.main; a.dmg += 3; a.bonusBig = (a.bonusBig||0) + 15; a.strip = true; a.flat = { small:0.5, big:0, boss:0 }; a.big = 1.3; a.width = 14; } },
+        { name:'Road Roller', cost:4900, desc:'+10 damage, +60 to vehicles. It crushes 20 more pests and shoves vehicles 18 back.', apply:s=>{ const a=s.atk.main; a.dmg += 10; a.bonusBig += 60; a.pierce += 20; a.bigKnock = 18; a.big = 1.5; } },
+        { name:'The Flattener', cost:36000, desc:'A colossal roller: +80 damage, +450 to vehicles, +250 to bosses. It flattens everything it crushes for 1s (vehicles and bosses 0.4s), crushes 20 more pests and rolls twice as far.', apply:s=>{ const a=s.atk.main; a.dmg += 80; a.bonusBig += 450; a.bonusBoss = 250; a.flat = { small:1, big:0.4, boss:0.4 }; a.reach *= 2; a.pierce += 20; a.big = 1.85; a.width = 16; } },
+      ]},
+      { name:'Pastry', ups:[
+        { name:'Floured Pin', cost:160, desc:'Flour flies off it: it spots ghost pests, and pins roll 20% faster.', apply:s=>{ s.camo = true; s.atk.main.speed *= 1.2; } },
+        { name:'Rolled Dough', cost:400, desc:'Every pin leaves a sheet of dough behind it for 3s. Small pests on it are 40% slower.', apply:s=>{ s.atk.main.sheet = { dur:3, slow:0.6, big:1, boss:1, glue:0, vuln:0 }; } },
+        { name:'Puff Pastry', cost:1300, desc:'Every pest a pin crushes puffs up, and the pastry hits up to 6 pests round it for 3.', apply:s=>{ s.atk.main.puff = { dmg:3, r:28, n:6 }; } },
+        { name:'Laminated Dough', cost:4300, desc:'Dough lasts 6s, glues small pests in place for 0.6s as they step on it, slows vehicles 20%, and pests on it take +3 from every hit. Puffs deal 12.', apply:s=>{ const a=s.atk.main, S=a.sheet; if (S){ S.dur = 6; S.glue = 0.6; S.big = 0.8; S.vuln = 3; } if (a.puff) a.puff.dmg = 12; } },
+        { name:'Pâtisserie', cost:31000, desc:'Dough slows small pests 60%, vehicles 40% and bosses 15%, and pests on it take +20 from every hit. Puffs deal 40 to 8 pests. Ability: Lamination rolls dough over every trail for 8s: everything on it is glued for 1.5s (vehicles 0.5s), then slowed, and takes +40 from every hit.', apply:s=>{ const a=s.atk.main, S=a.sheet; if (S){ S.slow = 0.4; S.big = 0.6; S.boss = 0.85; S.vuln = 20; } a.puff = { dmg:40, r:34, n:8, bonusBig:40 }; s.abilities.push({ id:'laminate', cd:50, dur:8, slow:0.4, big:0.6, boss:0.75, glue:1.5, bigGlue:0.5, vuln:40 }); } },
+      ]},
+      { name:'Bake Line', ups:[
+        { name:'Quick Roll', cost:180, desc:'Sets pins down 25% more often.', apply:s=>{ s.atk.main.rate /= 1.25; } },
+        { name:'Twin Pins', cost:460, desc:'Two pins at a time.', apply:s=>{ s.atk.main.count = 2; } },
+        { name:'Bouncing Pins', cost:1400, desc:'Three pins at a time that hop as they roll: they hit flying pests too, and roll 30% further.', apply:s=>{ const a=s.atk.main; a.count = 3; a.air = true; a.reach *= 1.3; } },
+        { name:'Conveyor Belt', cost:4600, desc:'Four pins at a time, 25% more often, +2 damage. Ability: Pinfall rolls 12 pins down every trail from the exit at 4 times the damage.', apply:s=>{ const a=s.atk.main; a.count = 4; a.rate /= 1.25; a.dmg += 2; s.abilities.push({ id:'pinfall', cd:40, n:12, every:0.12, mul:4, pierce:40 }); } },
+        { name:'Bakery Line', cost:30000, desc:'Eight golden pins at a time: +12 damage, +40 to vehicles. Pinfall rolls 36 pins at 10 times the damage.', apply:s=>{ const a=s.atk.main; a.count = 8; a.dmg += 12; a.bonusBig = (a.bonusBig||0) + 40; const ab=s.abilities.find(x=>x.id==='pinfall'); if (ab){ ab.n = 36; ab.mul = 10; ab.pierce = 80; ab.gold = true; } } },
+      ]},
+    ],
+    paragon:{ name:'The Grand Pâtisserie', cost:220000, desc:'A whole bakery of rolling pins. Six giant golden rollers at a time crush everything on the trail, flatten what they hit, bounce over flying pests, leave dough that glues and slows, and puff pastry over the pests around. Pinfall and Lamination both come with it, and recharge faster.',
+      make:(deg)=>{ const {k,dd,big}=pk(deg); return { range:240, camo:true, atk:{
+        main:{ kind:'roll', rate:0.45/k, dmg:220+dd*22, pierce:80, reach:520, speed:420, width:16, big:2, count:6, air:true, type:'normal', ignoreImmune:true, strip:true, knock:16, bigKnock:12,
+          bonusBig:Math.round((900+dd*90)*big), bonusBoss:Math.round((500+dd*50)*big), flat:{ small:1, big:0.5, boss:0.5 },
+          sheet:{ dur:6, slow:0.4, big:0.6, boss:0.85, glue:0.8, vuln:60+dd*6 }, puff:{ dmg:180+dd*18, r:36, n:10, bonusBig:300 } },
+      }, abilities:[{ id:'pinfall', cd:30, n:40, every:0.08, mul:12, pierce:120, gold:true, sheet:true }, { id:'laminate', cd:40, dur:10, slow:0.35, big:0.55, boss:0.7, glue:2, bigGlue:0.8, vuln:120 }] }; } },
+  },
 };
-const TOWER_ORDER = ['knife','toaster','blender','dish','grill','fryer','freezer','micro','siphon','oven','mixer','pasta','gatling','boat','sub','heli','saucer','espresso','bread','mandoline','caddy','saucepan','bot','pets','lobster','chess','chopsticks','susan','spray','rice'];
+const TOWER_ORDER = ['knife','toaster','blender','dish','grill','fryer','freezer','micro','siphon','oven','mixer','pasta','gatling','boat','sub','heli','saucer','espresso','bread','mandoline','caddy','saucepan','bot','pets','lobster','chess','chopsticks','susan','spray','rice','pin'];
 /* the built-in appliances; custom ones from the admin tower builder are appended to TOWER_ORDER at runtime */
 const BASE_TOWER_ORDER = TOWER_ORDER.slice();
 
@@ -1536,7 +1571,44 @@ const MAPS = {
     water:[{ style:'melt', x:180, y:540, rx:140, ry:110 }, { style:'melt', x:550, y:420, rx:160, ry:110 }, { style:'melt', x:950, y:300, rx:120, ry:130 }],
   },
 };
-const MAP_ORDER = ['block','bar','corner','diner','soup','rack','pantry','cold','rushd','freezer','back','deep'];
+/* the bakery: a marble counter dusted with flour; trails of baking parchment */
+Object.assign(MAPS, {
+  bakery: {
+    name:'Bakery Counter', level:'Beginner', theme:'bakery',
+    blurb:'A long parchment trail winds round the cakes, cupcakes and mixing bowls of a marble bakery counter. Plenty of room to roll out.',
+    paths:[[[-40,140],[260,140],[260,300],[120,300],[120,520],[420,520],[420,240],[640,240],[640,560],[880,560],[880,330],[1000,330],[1000,720]]],
+    deco:[
+      { k:'cake', x:770, y:128, r:52, solid:true },
+      { k:'cupcakes', x:500, y:620, w:170, h:58, solid:true },
+      { k:'eggs', x:520, y:96, w:110, h:56, solid:true },
+      { k:'bowl', x:265, y:420, r:46, solid:true },
+      { k:'macarons', x:1064, y:236, r:28, solid:true },
+      { k:'whisk', x:1050, y:96, r:30, solid:true },
+      { k:'flour', x:760, y:420, r:62 },
+      { k:'sugar', x:190, y:620, r:44 },
+      { k:'flour', x:120, y:60, r:46 },
+      { k:'sugar', x:860, y:470, r:30 },
+    ],
+  },
+  wedding: {
+    name:'Wedding Cake', level:'Expert', theme:'bakery',
+    blurb:'Two short trails race round a towering wedding cake to the doors under the cake table. Nowhere to hide: build close and build strong.',
+    paths:[[[-40,200],[330,200],[330,560],[470,560],[470,720]], [[1140,200],[770,200],[770,560],[630,560],[630,720]]],
+    deco:[
+      { k:'cake', x:550, y:330, r:104, solid:true },
+      { k:'cupcakes', x:56, y:414, w:170, h:60, solid:true },
+      { k:'macarons', x:960, y:450, r:30, solid:true },
+      { k:'eggs', x:840, y:44, w:110, h:56, solid:true },
+      { k:'bowl', x:960, y:612, r:44, solid:true },
+      { k:'whisk', x:170, y:610, r:30, solid:true },
+      { k:'sugar', x:550, y:580, r:44 },
+      { k:'flour', x:190, y:96, r:52 },
+      { k:'flour', x:560, y:80, r:56 },
+      { k:'sugar', x:950, y:300, r:36 },
+    ],
+  },
+});
+const MAP_ORDER = ['block','bar','corner','bakery','diner','soup','rack','pantry','cold','rushd','freezer','back','deep','wedding'];
 const MAP_TIERS = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
 
 /* ---------------- Rounds ----------------

@@ -2221,6 +2221,58 @@ const MODELS3D = (() => {
       plastic(B, '#c08a4a'); B.push().at(-15, -20, 2.5).rotZ(0.6).box(9, 5, 5).pop();
     }
   }
+  /* ---------------- Rolling Pin ----------------
+     A pastry board with a rolling pin lying across it, rolling forward as it sets a pin down. Heavy Pin: marble,
+     then a cast-iron roller on a steel plate, then the Flattener with red handles and rivets. Pastry: a sheet of
+     dough on the board, a croissant, a piping bag. Bake Line: spare pins racked behind it, then a conveyor belt
+     under it, and gold pins. */
+  function pin(B, c){
+    const [a, b, cc] = c.up, par = c.par, heavy = a >= 3 || par, giant = a >= 5;
+    if (cc >= 4 || par){
+      matte(B, '#3a3f44'); B.push().at(0, 0, 0).rbox(44, 13, 2.2, 3, 0.6).pop();
+      steel(B, '#8f9aa0'); for (const x of [-19, 19]) B.push().at(x, -6.5, 1.6).rotX(-Math.PI / 2).cyl(2.2, 2.2, 13, 12).pop();
+    }
+    /* the board */
+    if (heavy) steel(B, giant ? '#5d666b' : '#aeb6ba'); else B.body().shine(0.2).glow(0);
+    B.push().at(0, 0, cc >= 4 || par ? 2.2 : 0).rbox(31, 26, 3, 4.5, 0.8).pop();
+    const z0 = (cc >= 4 || par ? 2.2 : 0) + 3;
+    if (giant){ B.color('#f2c14e').shine(0.3); B.push().at(0, 11.5, z0 - 0.4).box(29, 2, 0.8).pop(); }
+    /* Pastry: a sheet of dough */
+    if (b >= 2 || par){ B.color('#f6e6c2').shine(0.15); B.push().at(1, 2, z0).scale(1, 0.7, 1).cyl(12, 12, 0.9, 26).pop(); }
+    /* Bake Line: spare pins racked behind it */
+    if (cc >= 1 || par){
+      const n = Math.min(3, cc >= 3 || par ? 3 : cc), goldPins = cc >= 5 || par;
+      for (let i = 0; i < n; i++){
+        if (goldPins) gold(B); else plastic(B, '#e6c592');
+        B.push().at(-9, -15 - i * 3.2, 1.4).rotY(Math.PI / 2).cyl(1.4, 1.4, 18, 10).pop();
+      }
+    }
+    /* the pin: it rolls forward along the board as it sets a pin down */
+    const R = giant ? 6.2 : heavy ? 5.6 : 4.8, half = giant ? 13 : 10.5;
+    B.push().at(0, -1, z0 + R).rotZ(-0.25);
+    B.part((time, t) => { const k = t && t.fireAnim > 0 ? Math.sin((1 - t.fireAnim / 0.3) * Math.PI) : 0; return { y: k * 3.2 }; });
+    if (par) B.color('#f6e7c8').shine(0.6);
+    else if (giant) steel(B, '#4a5257');
+    else if (heavy) steel(B, '#5d666b');
+    else if (cc >= 5) gold(B);
+    else if (a >= 1) B.color('#f1f0ec').shine(0.7);
+    else if (b >= 3) plastic(B, '#e9cf9a');
+    else plastic(B, '#e6c592');
+    B.push().at(-half, 0, 0).rotY(Math.PI / 2).cyl(R, R, half * 2, 26).pop();
+    if (giant){ B.color('#c9d2d6').shine(0.8); for (let i = -2; i <= 2; i++) B.push().at(i * half / 2.6, 0, R - 0.2).sphere(0.9, 8, 5).pop(); }
+    if (par) gold(B); else if (giant) plastic(B, '#e2383f'); else if (heavy) matte(B, '#8a5a2a'); else matte(B, '#9a6534');
+    for (const sd of [-1, 1]){ B.push().at(sd * half, 0, 0).rotY(sd * Math.PI / 2).cyl(R * 0.45, R * 0.45, 2, 10).at(0, 0, 1.6).capsule(R * 0.55, 6, 10).pop(); }
+    B.pop();
+    B.endPart();
+    B.pop();
+    /* Pastry: a croissant, then a piping bag */
+    if (b >= 3 || par){
+      if (b >= 5 || par) gold(B); else B.color('#e0a956').shine(0.3);
+      for (let i = -2; i <= 2; i++) B.push().at(10 + i * 2.2, 9 - Math.abs(i) * 0.6, z0 + 1.4).scale(1, 1.3, 0.8).sphere(2.4 - Math.abs(i) * 0.3, 10, 6).pop();
+    }
+    if (b >= 4 || par){ B.color('#ffffff').shine(0.3); B.push().at(-11, 9, z0).rotX(-1.2).cyl(3.2, 0.6, 9, 14).pop(); B.color('#f278b4').shine(0.4); B.push().at(-11, 13, z0 + 1).sphere(1, 8, 5).pop(); }
+    if (par){ gold(B); B.push().at(0, -12.5, z0).cyl(4.5, 5, 3, 5).pop(); }
+  }
   /* the rice cooker's cooking ring on the floor round it, and the pots it keeps warm */
   function riceAfter(g, t, time, sc, up){
     if (t.icon || !t.s || typeof riceCharge !== 'function') return;
@@ -2349,6 +2401,7 @@ const MODELS3D = (() => {
     susan: { build: susan, after: susanAfter },
     spray: { build: spray },
     rice: { build: rice, after: riceAfter },
+    pin: { build: pin },
     chef_blaze: chefDef, chef_gelato: chefDef, chef_penny: chefDef, chef_kenji: chefDef, chef_nonna: chefDef, chef_bruno: chefDef,
   };
   return REG;

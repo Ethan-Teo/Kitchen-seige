@@ -276,6 +276,7 @@ function utensilParaBar(t){
   if (t.type === 'susan'){ const w = s.windup || { max: 0.6 }; return { v: S.wind / w.max, c: '#e8b04a' }; }
   if (t.type === 'spray') return sprayParaBar(t);
   if (t.type === 'rice') return riceParaBar(t);
+  if (t.type === 'pin') return pinParaBar(t);
   return null;
 }
 function utensilParaUI(t){
@@ -293,6 +294,7 @@ function utensilParaUI(t){
   }
   if (t.type === 'spray') return sprayParaUI(t);
   if (t.type === 'rice') return riceParaUI(t);
+  if (t.type === 'pin') return pinParaUI(t);
   return null;
 }
 

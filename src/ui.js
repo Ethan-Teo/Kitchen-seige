@@ -117,6 +117,7 @@ const Sfx = (() => {
     mist:{ m:0.14, f:() => noise(0.12, 0.05, 3200, 0.9, 'highpass') },
     steam:{ m:0.18, f:() => { noise(0.45, 0.12, 2200, 0.7, 'highpass'); tone(R(520, 580), 0.08, 'sine', 0.04, 1.4); } },
     clop:{ m:0.07, f:() => { tone(R(380, 460), 0.05, 'sine', 0.08, 0.55); noise(0.03, 0.06, 1400, 2); } },
+    roll:{ m:0.12, f:() => { noise(0.28, 0.07, 420, 0.6, 'lowpass'); tone(R(105, 135), 0.22, 'triangle', 0.05, 0.75); } },
   };
   function play(name){
     if (!Profile.settings.sound || G.attract) return;
@@ -433,6 +434,7 @@ function renderWorld(ctx, k, ox, oy, bg, t, opt){
   for (const c of G.clouds) Art.drawCloud(ctx, c, t);
   if (G.foams && G.foams.length) drawSprayFloor(ctx, t);
   for (const tr of G.traps) Art.drawTrap(ctx, tr, t);
+  if (G.sheets && G.sheets.length) drawPinFloor(ctx, t);
   if (G.ptraps) for (const tr of G.ptraps) Art.drawPowerTrap(ctx, tr, t);
   if (G.paraList && (G.paraList.length || G.bowls.length || G.towers.some(tw => tw.forestR))) Art.drawParaFloor(ctx, t);
   /* a stand mixer's chocolate spikes sit on top of its dough */
@@ -451,6 +453,7 @@ function renderWorld(ctx, k, ox, oy, bg, t, opt){
   for (const e of G.enemies) if (e.air && !e.dead){ Art.drawAirShadow(ctx, e); lifted = true; }
   for (const e of G.enemies) if (!e.dead && !e.air && !e.def.fly && !e.big) Art.drawPest(ctx, e, t);
   for (const e of G.enemies) if (!e.dead && !e.air && e.big) Art.drawPest(ctx, e, t);
+  if (G.rolls && G.rolls.length) drawPinRolls(ctx, t);
   for (const e of G.enemies) if (!e.dead && !e.air && e.def.fly) Art.drawPest(ctx, e, t);
   for (const w of G.whirls) Art.drawWhirl(ctx, w, t);
   if (G.storms && G.storms.length) for (const s of G.storms) Art.drawStorm(ctx, s, t);
@@ -1899,6 +1902,9 @@ function abilityDetails(ab, s){
     /* the rice cooker */
     case 'valve': text = 'The pressure valve blows: ' + n(ab.n) + ' steam bursts in ' + sec(Math.round(ab.n * ab.every * 10) / 10) + ', each at ' + n(ab.mul) + '× damage.'; break;
     case 'mochi': text = 'A mallet pounds the whole kitchen: every pest on screen takes ' + n(ab.dmg) + (ab.bonusBig ? ' (' + n(ab.dmg + ab.bonusBig) + ' to vehicles)' : '') + ' and is glued in place for ' + sec(ab.dur) + (ab.big ? ' (vehicles half as long)' : ' (vehicles slowed instead)') + '; bosses are slowed.'; break;
+    /* the rolling pin */
+    case 'pinfall': text = n(ab.n) + ' pins roll down every trail from the exit, one after another, each crushing up to ' + n(ab.pierce) + ' pests (flying ones too) at ' + n(ab.mul) + '× damage.'; break;
+    case 'laminate': text = 'Dough rolls out over every trail for ' + sec(ab.dur) + ': every pest on it is glued in place for ' + sec(ab.glue) + (ab.bigGlue ? ' (vehicles ' + sec(ab.bigGlue) + ')' : ' (not vehicles)') + ', then slowed ' + n(Math.round((1 - ab.slow) * 100)) + '% (vehicles ' + n(Math.round((1 - ab.big) * 100)) + '%), and takes +' + n(ab.vuln) + ' from every hit.'; break;
     case 'serve': text = 'Every pot it can keep warm is cooked at once and served straight out' + (s && s.atk.main && s.atk.main.store ? ' (' + n(s.atk.main.store + 1) + ' bursts)' : '') + '.'; break;
     case 'bubblebath': text = 'The ' + n(ab.n) + ' toughest pests on screen' + (ab.big ? ', vehicles too (not bosses),' : ' (not vehicles or bosses)') + ' are trapped in soap bubbles: floated ' + n(ab.back) + ' px back up the trail (vehicles half as far) and held for ' + sec(ab.hold) + ', then the bubbles pop for ' + n(ab.pop) + (ab.popBig ? ' (' + n(ab.popBig) + ' for vehicles)' : '') + '.'; break;
     case 'downpour': text = 'Rain falls on the whole kitchen for ' + sec(ab.dur) + ': every pest on screen stays wet, and wet pests take double from cold, energy and heat.' + (ab.bolts ? ' Lightning strikes ' + n(ab.bolts) + ' times a second, each bolt hitting a wet pest for ' + n(ab.boltDmg) + ' (' + n(ab.boltDmg + (ab.boltBig || 0)) + ' to vehicles) through any shell.' : ''); break;
@@ -2056,6 +2062,7 @@ function abilityAim(t, ab){
     case 'fullspin': A.towers = ridersOf(t); A.rings.push({ x: t.x, y: t.y, r: t.size * 1.3, soft: true }); A.live = A.towers.length > 0; break;
     case 'valve': case 'serve': { A.rings.push({ x: t.x, y: t.y, r: t.s.range }); A.live = onMap().some(e => !(e.burrowT > 0) && Math.hypot(e.x - t.x, e.y - t.y) <= t.s.range + e.r) || ab.id === 'serve'; break; }
     case 'mochi': A.screen = true; A.live = onMap().length > 0; break;
+    case 'pinfall': case 'laminate': A.trail = true; A.live = onMap().length > 0; break;
     case 'gravyflood': { const R = t.s.range * (ab.rangeMul || 2.5); A.rings.push({ x: t.x, y: t.y, r: R }); A.live = onMap().some(e => !(e.burrowT > 0) && Math.hypot(e.x - t.x, e.y - t.y) <= R + e.r); break; }
     case 'grandpinch': { const on = onMap().filter(e => !e.air); A.marks = toughestN(ab.n || 4, on.filter(e => !e.boss)).concat(on.filter(e => e.boss).slice(0, 2)); A.live = A.marks.length > 0; break; }
     case 'bubblebath': A.marks = toughestN(ab.n || 12, onMap().filter(e => !e.boss && !e.air && (ab.big || !e.big))); A.live = A.marks.length > 0; break;
@@ -2888,6 +2895,7 @@ function atkName(type, id){
   if (type === 'chopsticks' && id === 'main') return 'Pinch';
   if (type === 'spray' && id === 'main') return 'Spray';
   if (type === 'rice' && id === 'main') return 'Steam burst';
+  if (type === 'pin' && id === 'main') return 'Rolling pins';
   if (type === 'rice' && id === 'balls') return 'Rice balls';
   return ATK_LABEL[id] || (/^a\d+$/.test(id) ? 'Attack ' + id.slice(1) : id.charAt(0).toUpperCase() + id.slice(1));
 }
@@ -2972,6 +2980,18 @@ function attackLine(type, id, a){
     if (S) out.push('coats them in rice: ' + Math.round((1 - S.slow) * 100) + '% slower for ' + num1(S.dur) + 's' + (S.glue ? ', small pests glued ' + num1(S.glue) + 's' : '') + (S.vuln ? ', +' + num1(S.vuln) + ' from every hit' : ''));
     if (a.store) out.push('keeps up to ' + a.store + ' pots warm' + (a.timer ? ' (all at once for ×' + a.timer + ' when a vehicle or boss arrives)' : ''));
     return { name: atkName(type, id), text: out.join(' · '), type: a.ignoreImmune ? 'Any type' : TYPE_LABEL[a.type] || 'Heat' };
+  }
+  /* the rolling pin: pins set down ahead of the pests, rolled back down the trail */
+  if (a.kind === 'roll'){
+    const out = [(a.count > 1 ? a.count + ' pins' : 'a pin') + ' ' + rateText(a.rate, 1) + ', each rolling ' + Math.round(a.reach) + ' px back down the trail and crushing up to ' + a.pierce + ' pests for ' + num1(a.dmg) + (a.bonusBig ? ' (+' + num1(a.bonusBig) + ' to vehicles)' : '') + (a.bonusBoss ? ' (+' + num1(a.bonusBoss) + ' to bosses)' : '')];
+    out.push(a.air ? 'bounces over flying pests' : 'misses flying pests');
+    if (a.knock || a.bigKnock) out.push('knocks pests back ' + (a.knock || 0) + (a.bigKnock ? ' (vehicles ' + a.bigKnock + ')' : ''));
+    if (a.strip) out.push('cracks armor');
+    if (a.flat) out.push('flattens small pests for ' + num1(a.flat.small) + 's' + (a.flat.big ? ' (vehicles ' + num1(a.flat.big) + 's)' : ''));
+    const S = a.sheet;
+    if (S) out.push('leaves dough for ' + num1(S.dur) + 's: ' + Math.round((1 - S.slow) * 100) + '% slower' + (S.big < 1 ? ' (vehicles ' + Math.round((1 - S.big) * 100) + '%)' : '') + (S.glue ? ', small pests glued ' + num1(S.glue) + 's' : '') + (S.vuln ? ', +' + num1(S.vuln) + ' from every hit' : ''));
+    if (a.puff) out.push('puffs pastry over up to ' + a.puff.n + ' pests round each crush for ' + num1(a.puff.dmg));
+    return { name: atkName(type, id), text: out.join(' · '), type: a.ignoreImmune ? 'Any type' : TYPE_LABEL[a.type] || 'Normal' };
   }
   if (a.kind === 'bubbles') return { name: 'Bubbles', text: 'blows ' + a.count + ' bubbles ' + rateText(a.rate, 1) + ' that drift back up the trail and pop on the first pest they meet for ' + num1(a.dmg) + (a.bonusBig ? ' (+' + num1(a.bonusBig) + ' to vehicles)' : '') + ', lathering every pest within ' + a.r + ' px', type: 'Soap' };
   /* chopsticks: what they can lift, and where it goes */

@@ -573,6 +573,8 @@ const Art = (() => {
     const A = e.air;
     if (A) g.translate(0, -(e.z || 0));
     else if (!def.fly){ g.fillStyle = 'rgba(0,0,0,0.18)'; ell(g, 2, 3, e.r * 1.05, e.r * 0.8); g.fill(); }
+    /* flattened under a rolling pin: squashed flat, springing back as it wears off */
+    if (e.flatT > 0 && !A){ const k = Math.min(1, e.flatT / 0.2); g.scale(1 + 0.3 * k, 1 - 0.5 * k); }
     /* blown off its feet by a mixer's whirlwind: a gust under it, and it spins in the air */
     const air = e.blowD > 0 ? Math.min(1, e.blowD / 50) : 0;
     if (air > 0){
@@ -770,6 +772,7 @@ const Art = (() => {
     chopsticks:['#f4f1ea', '#8fbf5a', '#2a2220', '#f4f1ea'],
     spray:   ['#2a9d8f', '#f278b4', '#5aa6d6', '#f2a03d'],
     rice:    ['#f4f1ea', '#c9d2d6', '#f6e7b0', '#f2b07a'],
+    pin:     ['#c9935a', '#8f9aa0', '#e9cf9a', '#d9a64a'],
     susan:   ['#c99a62', '#d8aa6e', '#8f5c36', '#a8603e'],
   };
   function dominant(up){ let p = -1, m = 2; for (let i = 0; i < 3; i++) if (up[i] > m){ m = up[i]; p = i; } return p; }
@@ -1034,6 +1037,56 @@ const Art = (() => {
   /* the Spray Bottle: a round bottle seen from above with its trigger head on top, pointing +x. What is in it shows
      through the plastic (water, soap, icy mist); the nozzle path grows a brass nozzle, a hose and pressure tank, and a
      power-washer lance. The Car Wash has roller brushes either side. */
+  /* the Rolling Pin, from above: a pastry board with a rolling pin lying across it (handles at -x and +x), a dusting
+     of flour and a dough scraper. Heavy Pin turns the pin to marble, then a cast-iron steamroller on a steel plate,
+     and finally the Flattener with its rivets and hazard stripes; Pastry spreads a sheet of dough under it, then a
+     croissant and a piping bag; Bake Line racks spare pins beside it, then springs, a conveyor belt and gold pins.
+     It rolls forward along the board as it sets a pin down. */
+  function drawPin(g, t, up, time, par){
+    const [a, b, c] = up;
+    const body = bodyColor('pin', up, par), fire = t.fireAnim > 0;
+    const heavy = a >= 3 || par, giant = a >= 5;
+    /* the conveyor belt under it (Conveyor Belt, the Bakery Line, the paragon) */
+    if (c >= 4 || par){
+      rr(g, -21, -6, 42, 12, 4); fillStroke(g, '#3a3f44', '#1d2124', 1.2);
+      g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 1;
+      const off = (time * 14) % 6;
+      for (let x = -19 + off; x < 19; x += 6){ g.beginPath(); g.moveTo(x, -5); g.lineTo(x, 5); g.stroke(); }
+      for (const sx of [-19, 19]){ circle(g, sx, 0, 3.2); fillStroke(g, '#8f9aa0', '#2a2f33', 0.8); }
+    }
+    /* the board */
+    rr(g, -15.5, -13, 31, 26, 4.5); fillStroke(g, heavy ? (giant ? '#5d666b' : '#aeb6ba') : body, heavy ? '#2a2f33' : shade(body, -0.42), 1.5);
+    if (!heavy){ g.strokeStyle = shade(body, -0.18); g.lineWidth = 0.7; for (const y of [-7, -1, 6]){ g.beginPath(); g.moveTo(-13, y); g.quadraticCurveTo(0, y + 1.5, 13, y - 0.6); g.stroke(); } }
+    else { for (const [x, y] of [[-12.5, -10], [12.5, -10], [-12.5, 10], [12.5, 10]]){ circle(g, x, y, 1.1); g.fillStyle = '#e6ecee'; g.fill(); } }
+    if (giant){ g.save(); rr(g, -15.5, 9, 31, 4, 2); g.clip(); for (let x = -18; x < 18; x += 5){ g.fillStyle = (x / 5) % 2 ? '#f2c14e' : '#1d2124'; g.beginPath(); g.moveTo(x, 13); g.lineTo(x + 2.5, 9); g.lineTo(x + 5, 9); g.lineTo(x + 2.5, 13); g.closePath(); g.fill(); } g.restore(); }
+    /* Pastry: a sheet of dough on the board */
+    if (b >= 2 || par){ ell(g, 1, 2, 12, 8.5, 0.15); fillStroke(g, '#f6e6c2', '#d8b77a', 0.9); g.fillStyle = 'rgba(255,255,255,0.5)'; ell(g, -3, -1, 5, 2.2, 0.2); g.fill(); }
+    /* flour dust */
+    if (!lowFx()) for (let i = 0; i < (b >= 1 || par ? 9 : 4); i++){ const an = i * 2.4, d = 4 + (i % 4) * 2.6; circle(g, Math.cos(an) * d - 3, Math.sin(an) * d * 0.7 + 4, 0.9 + (i % 3) * 0.35); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fill(); }
+    /* Bake Line: spare pins racked beside it, then springs */
+    if (c >= 1 || par){
+      const n = Math.min(3, c >= 3 || par ? 3 : c);
+      for (let i = 0; i < n; i++){
+        const y = -15 - i * 3.2, gold = c >= 5 || par;
+        rr(g, -9, y - 1.4, 18, 2.8, 1.4); fillStroke(g, gold ? '#f2c14e' : '#e6c592', gold ? '#8a6a10' : '#9a6534', 0.6);
+      }
+      if (c >= 3 || par) for (const sx of [-12, 12]){ g.strokeStyle = '#c9d2d6'; g.lineWidth = 0.9; g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(sx + (k % 2 ? 1.6 : -1.6), 11 + k * 1.1); g.stroke(); }
+    }
+    /* the pin itself, lying across the board; it rolls forward as it sets a pin down */
+    const roll = fire ? Math.sin((1 - t.fireAnim / 0.3) * Math.PI) * 3 : 0;
+    const look = par ? 'royal' : giant ? 'giant' : heavy ? 'iron' : c >= 5 ? 'gold' : a >= 1 ? 'marble' : b >= 3 ? 'pastry' : 'wood';
+    const big = giant ? 1.3 : heavy ? 1.15 : 1;
+    if (typeof drawPinAt === 'function') drawPinAt(g, roll * 0.3, -1 + roll, Math.PI / 2 + 0.25, (t.id || 0) + roll * 2, big, look, 1, 0);
+    /* Pastry: a croissant and a piping bag */
+    if (b >= 3 || par){
+      g.save(); g.translate(10, 9); g.rotate(-0.4);
+      for (let i = -2; i <= 2; i++){ ell(g, i * 2.4, -Math.abs(i) * 0.6, 2.4 - Math.abs(i) * 0.3, 3.2 - Math.abs(i) * 0.5); fillStroke(g, b >= 5 || par ? '#f2c14e' : '#e0a956', '#8a5a2a', 0.6); }
+      g.restore();
+    }
+    if (b >= 4 || par){ g.save(); g.translate(-11, 9); g.rotate(0.6); g.beginPath(); g.moveTo(-3.5, -4); g.lineTo(3.5, -4); g.lineTo(0.6, 5); g.lineTo(-0.6, 5); g.closePath(); fillStroke(g, '#ffffff', '#9aa6ab', 0.7); g.fillStyle = '#f278b4'; circle(g, 0, 5.6, 1.1); g.fill(); g.restore(); }
+    /* the paragon: a crown on the board */
+    if (par){ g.save(); g.translate(0, -12.5); g.beginPath(); g.moveTo(-5, 2); g.lineTo(-5, -2); g.lineTo(-2.5, 0); g.lineTo(0, -3.5); g.lineTo(2.5, 0); g.lineTo(5, -2); g.lineTo(5, 2); g.closePath(); fillStroke(g, '#f2c14e', '#8a6a10', 0.8); g.restore(); }
+  }
   function drawSpray(g, t, up, time, par){
     const [a, b, c] = up;
     const head = bodyColor('spray', up, par), fire = t.fireAnim > 0;
@@ -2905,7 +2958,7 @@ const Art = (() => {
     }
   }
   const TOWER_DRAW = { knife:drawKnife, toaster:drawToaster, blender:drawBlender, dish:drawDish, grill:drawGrill, fryer:drawFryer, freezer:drawFreezer, micro:drawMicro, siphon:drawSiphon, oven:drawOven, mixer:drawMixer, pasta:drawPasta, espresso:drawEspresso, bread:drawBread, gatling:drawGatling,
-    boat:drawBoat, sub:drawSub, heli:drawHeli, saucer:drawSaucer, mandoline:drawMandoline, caddy:drawCaddy, saucepan:drawSaucepan, bot:drawBot, pets:drawPets, lobster:drawLobster, chess:drawChess, chopsticks:drawChopsticks, susan:drawSusan, spray:drawSpray, rice:drawRice, chef_blaze:drawChef, chef_gelato:drawChef, chef_penny:drawChef, chef_kenji:drawChef, chef_nonna:drawChef, chef_bruno:drawChef };
+    boat:drawBoat, sub:drawSub, heli:drawHeli, saucer:drawSaucer, mandoline:drawMandoline, caddy:drawCaddy, saucepan:drawSaucepan, bot:drawBot, pets:drawPets, lobster:drawLobster, chess:drawChess, chopsticks:drawChopsticks, susan:drawSusan, spray:drawSpray, rice:drawRice, pin:drawPin, chef_blaze:drawChef, chef_gelato:drawChef, chef_penny:drawChef, chef_kenji:drawChef, chef_nonna:drawChef, chef_bruno:drawChef };
   /* Looks that turn to face what they attack, and which way their art faces before it turns (radians). Most point
      along +x; the boxy front-panel appliances face down the screen (+y), toward the viewer, and keep that pose until
      their first shot. Radial and area appliances (blender, freezer, pasta maker, saucer) and support ones don't turn. */
@@ -3025,7 +3078,7 @@ const Art = (() => {
   /* how tall each appliance stands, as a share of its size: a plate is low, a blender jug or a freezer is tall */
   const HEIGHT = { knife:0.78, toaster:0.78, blender:1.0, dish:0.4, grill:0.62, fryer:0.8, freezer:1.06, micro:0.8, siphon:0.8, oven:0.94,
     mixer:0.88, pasta:0.68, gatling:0.72, espresso:0.96, bread:0.84, mandoline:0.46, caddy:0.86, saucepan:0.66, bot:0.9, pets:0.42, lobster:0.92, chess:0.3,
-    chopsticks:0.36, susan:0.25, spray:0.95, rice:0.7 };
+    chopsticks:0.36, susan:0.25, spray:0.95, rice:0.7, pin:0.42 };
   /* how tall an appliance stands, in kitchen pixels */
   function solidDepth(T, t, sc){
     if (!T) return 0;
@@ -3122,6 +3175,7 @@ const Art = (() => {
     chess:   { parts:[{ x:-17, y:-17, w:34, h:34, r:2.5 }], color: () => CH_WOOD },
     spray:   { parts:[{ cx:0, cy:0, rx:12 }], color: () => SKIN && SKIN.body ? null : '#d8ecf5', bands:[0.55] },
     rice:    { parts:[{ cx:0, cy:0, rx:15 }], bands:[0.45] },
+    pin:     { parts:[{ x:-15.5, y:-13, w:31, h:26, r:4.5 }] },
     chopsticks:{ parts:[{ x:-0.6, y:-9, w:7.2, h:18, r:3.4 }], color: (t, P) => { const k = P ? chopStyle(P.up, t.paragon).rest : 'porcelain'; return k === 'porcelain' ? null : REST_COL[k]; } },
     susan:   { parts:[{ cx:0, cy:0, rx:23 }] },
   };
@@ -5478,6 +5532,8 @@ const Art = (() => {
     market: ['#2a9d8f', g => { g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-9, 4); g.lineTo(-4, -1); g.lineTo(0, 1.5); g.lineTo(7, -6); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(9.5, -8.5); g.lineTo(4, -7); g.lineTo(8, -3); g.closePath(); g.fill(); rr(g, -7, 5, 12, 5, 2.5); fillStroke(g, '#f2c14e', '#a57412', 0.8); }],
     flurry: ['#4f8a2e', g => { g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.3; g.lineCap = 'round'; for (const [y, l] of [[-6, 5], [-1.5, 7], [3, 5]]){ g.beginPath(); g.moveTo(-10.5, y); g.lineTo(-10.5 + l, y); g.stroke(); } chopstick(g, -6, -4, 9.5, -0.9, 2.6, STICK_PAL.bamboo); chopstick(g, -5, 2.4, 9.5, 0.5, 2.6, STICK_PAL.bamboo); star(g, 9.5, -6, 3, '#fffbe6'); star(g, 6, 7, 2.2, '#fffbe6'); }],
     fullspin: ['#b8761f', g => { circle(g, 0, 0, 7.6); fillStroke(g, '#d8aa6e', '#ffffff', 1.1); circle(g, 0, 0, 2); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.7; g.lineCap = 'round'; for (const a0 of [0.3, 0.3 + Math.PI]){ g.beginPath(); g.arc(0, 0, 10.2, a0, a0 + 1.9); g.stroke(); const ex = Math.cos(a0 + 1.9) * 10.2, ey = Math.sin(a0 + 1.9) * 10.2, ta = a0 + 1.9 + Math.PI / 2; g.beginPath(); g.moveTo(ex + Math.cos(ta - 2.4) * 3.4, ey + Math.sin(ta - 2.4) * 3.4); g.lineTo(ex, ey); g.lineTo(ex + Math.cos(ta + 2.4) * 3.4, ey + Math.sin(ta + 2.4) * 3.4); g.stroke(); } }],
+    pinfall: ['#a8703a', g => { for (const [x, y, r] of [[-5, -5, -0.5], [1, 1, -0.5], [7, 7, -0.5]]){ g.save(); g.translate(x, y); g.rotate(r); rr(g, -8, -2.6, 16, 5.2, 2.6); fillStroke(g, '#e6c592', '#ffffff', 1); rr(g, -11, -1.3, 3.5, 2.6, 1.2); g.fillStyle = '#7a4a22'; g.fill(); rr(g, 7.5, -1.3, 3.5, 2.6, 1.2); g.fill(); g.restore(); } }],
+    laminate: ['#c98a3a', g => { g.beginPath(); g.moveTo(-10, 6); g.quadraticCurveTo(-2, -2, 10, -6); g.lineTo(10, 2); g.quadraticCurveTo(-1, 6, -10, 12); g.closePath(); fillStroke(g, '#f6e6c2', '#ffffff', 1.1); g.save(); g.translate(-2, -4); g.rotate(-0.35); rr(g, -8, -2.6, 16, 5.2, 2.6); fillStroke(g, '#e6c592', '#ffffff', 1); g.restore(); g.fillStyle = '#ffffff'; for (const [x, y] of [[-5, 7], [1, 4], [6, 1]]){ circle(g, x, y, 0.9); g.fill(); } }],
     valve: ['#8a3a1a', g => { circle(g, 0, 3, 7); fillStroke(g, '#c9d2d6', '#ffffff', 1); circle(g, 0, 3, 2.4); g.fillStyle = '#e2383f'; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.7; g.lineCap = 'round'; for (const x of [-4, 0, 4]){ g.beginPath(); g.moveTo(x, -4); g.bezierCurveTo(x + 2.5, -6, x - 2.5, -8, x, -10.5); g.stroke(); } }],
     mochi: ['#7a5a2a', g => { g.save(); g.rotate(-0.6); rr(g, -1.2, -2, 2.4, 12, 1); fillStroke(g, '#8a5a2a', '#ffffff', 0.7); rr(g, -6, -8, 12, 6.5, 2.4); fillStroke(g, '#c08a4a', '#ffffff', 0.9); g.restore(); ell(g, 3, 7, 7, 3.2); fillStroke(g, '#fffdf2', '#ffffff', 0.8); }],
     serve: ['#b8761f', g => { ell(g, 0, 3, 9, 4); fillStroke(g, '#f4f1ea', '#ffffff', 1); g.beginPath(); g.arc(0, 2, 7, Math.PI, 0); g.closePath(); g.fillStyle = '#fffdf2'; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.lineCap = 'round'; for (const x of [-3, 2]){ g.beginPath(); g.moveTo(x, -3); g.bezierCurveTo(x + 2, -5, x - 2, -7, x, -9.5); g.stroke(); } }],
@@ -5497,7 +5553,7 @@ const Art = (() => {
     bladestorm:'bladestorm', brioche:'brioche', liquefy:'liquefy', meteor:'meteor', rushhour:'rushhour', pyre:'pyre', inferno:'inferno', deepfry:'deepfry', longnight:'longnight', meltdown:'meltdown',
     supernova:'supernova', avalanche:'avalanche', overmix:'overmix', boil:'boil', pastageddon:'geddon', reaper:'reaper', leviathan:'leviathan', finale:'finale', strafe:'strafe', bombers:'bombers', refill:'refill', marketday:'market',
     smokebomb:'smoke', shadowstrike:'shadow', fanhammer:'hammer', highnoon:'noon', transmute:'transmute', elixir:'elixir', overdrive:'overdrive', megabot:'megabot', stampede:'stampede', feast:'feast', tsunami:'tsunami', kraken:'kraken',
-    castle:'castle', charge:'charge', checkmate:'checkmate', zugzwang:'zugzwang', stalemate:'stalemate', flurry:'flurry', fullspin:'fullspin', gravyflood:'gravyflood', grandpinch:'grandpinch', bubblebath:'bubblebath', downpour:'downpour', hydroblast:'hydroblast', valve:'valve', mochi:'mochi', serve:'serve' };
+    pinfall:'pinfall', laminate:'laminate', castle:'castle', charge:'charge', checkmate:'checkmate', zugzwang:'zugzwang', stalemate:'stalemate', flurry:'flurry', fullspin:'fullspin', gravyflood:'gravyflood', grandpinch:'grandpinch', bubblebath:'bubblebath', downpour:'downpour', hydroblast:'hydroblast', valve:'valve', mochi:'mochi', serve:'serve' };
   const CUSTOM_AB_LOOK = { damage:'burst', burn:'flame', freeze:'snow', stun:'stars', slow:'clock', knock:'swirl', weaken:'crack', strip:'sparkle', bombs:'bomb', strike:'target', speed:'bolt', cash:'coin', lives:'heart' };
   /* which picture an ability uses: built-ins by id, custom ones by their first action */
   function abilityLook(ab){

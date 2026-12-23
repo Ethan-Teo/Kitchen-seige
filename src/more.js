@@ -584,6 +584,7 @@ function moreTick(dt){
   utensilTick(dt);
   sprayTick(dt);
   riceTick(dt);
+  pinTick(dt);
   gmBuffTick(dt);
 }
 /* lives were lost: Nomads and Avengers get angry */
@@ -718,6 +719,7 @@ function runMoreAbility(t, ab){
     case 'flurry': case 'fullspin': case 'gravyflood': case 'grandpinch': return runUtensilAbility(t, ab);
     case 'bubblebath': case 'downpour': case 'hydroblast': return runSprayAbility(t, ab);
     case 'valve': case 'mochi': case 'serve': return runRiceAbility(t, ab);
+    case 'pinfall': case 'laminate': return runPinAbility(t, ab);
   }
   return runMoreParaAbility(t, ab);
 }

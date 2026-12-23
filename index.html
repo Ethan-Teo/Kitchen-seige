@@ -3216,8 +3216,43 @@ const TOWERS = {
         balls:{ kind:'proj', rate:0.35/k, dmg:80+dd*8, pierce:4, speed:480, size:7, type:'normal', sprite:'shape', shape:'orb', color:'#fbf7ea', count:5, spread:0.3, rangeAbs:280, ignoreImmune:true, slow:{ mult:0.6, dur:1.5, bigMult:0.8 } },
       }, abilities:[{ id:'valve', cd:35, n:8, every:0.25, mul:6 }, { id:'mochi', cd:40, dur:4, dmg:8000+dd*800, bonusBig:Math.round((16000+dd*1600)*big), big:true, bossSlow:0.55 }, { id:'serve', cd:20 }] }; } },
   },
+  /* ------------------------------------------------------- ROLLING PIN */
+  pin: {
+    name:'Rolling Pin', cost:350, size:17, hot:'}', faction:'prep',
+    blurb:'Sets a rolling pin down on the trail just ahead of the pests and rolls it back toward the entrance, flattening every pest in the way, head on. Pins roll along the floor, so they miss flying pests until they learn to bounce. Make them heavier, roll out dough that slows and glues, or run a whole bakery line of pins.',
+    base:{ range:150, atk:{ main:{ kind:'roll', rate:1.5, dmg:1, pierce:8, reach:190, speed:300, width:12, type:'normal' } } },
+    paths:[
+      { name:'Heavy Pin', ups:[
+        { name:'Marble Pin', cost:200, desc:'A cold marble pin: +1 damage, and it crushes 4 more pests.', apply:s=>{ const a=s.atk.main; a.dmg += 1; a.pierce += 4; } },
+        { name:'Weighted Handles', cost:340, desc:'Pins roll 30% further and knock small pests 14 back up the trail.', apply:s=>{ const a=s.atk.main; a.reach *= 1.3; a.knock = 14; } },
+        { name:'Steamroller', cost:1500, desc:'A cast-iron roller: +3 damage, +15 to vehicles. It cracks armor and flattens small pests for 0.5s.', apply:s=>{ const a=s.atk.main; a.dmg += 3; a.bonusBig = (a.bonusBig||0) + 15; a.strip = true; a.flat = { small:0.5, big:0, boss:0 }; a.big = 1.3; a.width = 14; } },
+        { name:'Road Roller', cost:4900, desc:'+10 damage, +60 to vehicles. It crushes 20 more pests and shoves vehicles 18 back.', apply:s=>{ const a=s.atk.main; a.dmg += 10; a.bonusBig += 60; a.pierce += 20; a.bigKnock = 18; a.big = 1.5; } },
+        { name:'The Flattener', cost:36000, desc:'A colossal roller: +80 damage, +450 to vehicles, +250 to bosses. It flattens everything it crushes for 1s (vehicles and bosses 0.4s), crushes 20 more pests and rolls twice as far.', apply:s=>{ const a=s.atk.main; a.dmg += 80; a.bonusBig += 450; a.bonusBoss = 250; a.flat = { small:1, big:0.4, boss:0.4 }; a.reach *= 2; a.pierce += 20; a.big = 1.85; a.width = 16; } },
+      ]},
+      { name:'Pastry', ups:[
+        { name:'Floured Pin', cost:160, desc:'Flour flies off it: it spots ghost pests, and pins roll 20% faster.', apply:s=>{ s.camo = true; s.atk.main.speed *= 1.2; } },
+        { name:'Rolled Dough', cost:400, desc:'Every pin leaves a sheet of dough behind it for 3s. Small pests on it are 40% slower.', apply:s=>{ s.atk.main.sheet = { dur:3, slow:0.6, big:1, boss:1, glue:0, vuln:0 }; } },
+        { name:'Puff Pastry', cost:1300, desc:'Every pest a pin crushes puffs up, and the pastry hits up to 6 pests round it for 3.', apply:s=>{ s.atk.main.puff = { dmg:3, r:28, n:6 }; } },
+        { name:'Laminated Dough', cost:4300, desc:'Dough lasts 6s, glues small pests in place for 0.6s as they step on it, slows vehicles 20%, and pests on it take +3 from every hit. Puffs deal 12.', apply:s=>{ const a=s.atk.main, S=a.sheet; if (S){ S.dur = 6; S.glue = 0.6; S.big = 0.8; S.vuln = 3; } if (a.puff) a.puff.dmg = 12; } },
+        { name:'Pâtisserie', cost:31000, desc:'Dough slows small pests 60%, vehicles 40% and bosses 15%, and pests on it take +20 from every hit. Puffs deal 40 to 8 pests. Ability: Lamination rolls dough over every trail for 8s: everything on it is glued for 1.5s (vehicles 0.5s), then slowed, and takes +40 from every hit.', apply:s=>{ const a=s.atk.main, S=a.sheet; if (S){ S.slow = 0.4; S.big = 0.6; S.boss = 0.85; S.vuln = 20; } a.puff = { dmg:40, r:34, n:8, bonusBig:40 }; s.abilities.push({ id:'laminate', cd:50, dur:8, slow:0.4, big:0.6, boss:0.75, glue:1.5, bigGlue:0.5, vuln:40 }); } },
+      ]},
+      { name:'Bake Line', ups:[
+        { name:'Quick Roll', cost:180, desc:'Sets pins down 25% more often.', apply:s=>{ s.atk.main.rate /= 1.25; } },
+        { name:'Twin Pins', cost:460, desc:'Two pins at a time.', apply:s=>{ s.atk.main.count = 2; } },
+        { name:'Bouncing Pins', cost:1400, desc:'Three pins at a time that hop as they roll: they hit flying pests too, and roll 30% further.', apply:s=>{ const a=s.atk.main; a.count = 3; a.air = true; a.reach *= 1.3; } },
+        { name:'Conveyor Belt', cost:4600, desc:'Four pins at a time, 25% more often, +2 damage. Ability: Pinfall rolls 12 pins down every trail from the exit at 4 times the damage.', apply:s=>{ const a=s.atk.main; a.count = 4; a.rate /= 1.25; a.dmg += 2; s.abilities.push({ id:'pinfall', cd:40, n:12, every:0.12, mul:4, pierce:40 }); } },
+        { name:'Bakery Line', cost:30000, desc:'Eight golden pins at a time: +12 damage, +40 to vehicles. Pinfall rolls 36 pins at 10 times the damage.', apply:s=>{ const a=s.atk.main; a.count = 8; a.dmg += 12; a.bonusBig = (a.bonusBig||0) + 40; const ab=s.abilities.find(x=>x.id==='pinfall'); if (ab){ ab.n = 36; ab.mul = 10; ab.pierce = 80; ab.gold = true; } } },
+      ]},
+    ],
+    paragon:{ name:'The Grand Pâtisserie', cost:220000, desc:'A whole bakery of rolling pins. Six giant golden rollers at a time crush everything on the trail, flatten what they hit, bounce over flying pests, leave dough that glues and slows, and puff pastry over the pests around. Pinfall and Lamination both come with it, and recharge faster.',
+      make:(deg)=>{ const {k,dd,big}=pk(deg); return { range:240, camo:true, atk:{
+        main:{ kind:'roll', rate:0.45/k, dmg:220+dd*22, pierce:80, reach:520, speed:420, width:16, big:2, count:6, air:true, type:'normal', ignoreImmune:true, strip:true, knock:16, bigKnock:12,
+          bonusBig:Math.round((900+dd*90)*big), bonusBoss:Math.round((500+dd*50)*big), flat:{ small:1, big:0.5, boss:0.5 },
+          sheet:{ dur:6, slow:0.4, big:0.6, boss:0.85, glue:0.8, vuln:60+dd*6 }, puff:{ dmg:180+dd*18, r:36, n:10, bonusBig:300 } },
+      }, abilities:[{ id:'pinfall', cd:30, n:40, every:0.08, mul:12, pierce:120, gold:true, sheet:true }, { id:'laminate', cd:40, dur:10, slow:0.35, big:0.55, boss:0.7, glue:2, bigGlue:0.8, vuln:120 }] }; } },
+  },
 };
-const TOWER_ORDER = ['knife','toaster','blender','dish','grill','fryer','freezer','micro','siphon','oven','mixer','pasta','gatling','boat','sub','heli','saucer','espresso','bread','mandoline','caddy','saucepan','bot','pets','lobster','chess','chopsticks','susan','spray','rice'];
+const TOWER_ORDER = ['knife','toaster','blender','dish','grill','fryer','freezer','micro','siphon','oven','mixer','pasta','gatling','boat','sub','heli','saucer','espresso','bread','mandoline','caddy','saucepan','bot','pets','lobster','chess','chopsticks','susan','spray','rice','pin'];
 /* the built-in appliances; custom ones from the admin tower builder are appended to TOWER_ORDER at runtime */
 const BASE_TOWER_ORDER = TOWER_ORDER.slice();
 
@@ -3417,7 +3452,44 @@ const MAPS = {
     water:[{ style:'melt', x:180, y:540, rx:140, ry:110 }, { style:'melt', x:550, y:420, rx:160, ry:110 }, { style:'melt', x:950, y:300, rx:120, ry:130 }],
   },
 };
-const MAP_ORDER = ['block','bar','corner','diner','soup','rack','pantry','cold','rushd','freezer','back','deep'];
+/* the bakery: a marble counter dusted with flour; trails of baking parchment */
+Object.assign(MAPS, {
+  bakery: {
+    name:'Bakery Counter', level:'Beginner', theme:'bakery',
+    blurb:'A long parchment trail winds round the cakes, cupcakes and mixing bowls of a marble bakery counter. Plenty of room to roll out.',
+    paths:[[[-40,140],[260,140],[260,300],[120,300],[120,520],[420,520],[420,240],[640,240],[640,560],[880,560],[880,330],[1000,330],[1000,720]]],
+    deco:[
+      { k:'cake', x:770, y:128, r:52, solid:true },
+      { k:'cupcakes', x:500, y:620, w:170, h:58, solid:true },
+      { k:'eggs', x:520, y:96, w:110, h:56, solid:true },
+      { k:'bowl', x:265, y:420, r:46, solid:true },
+      { k:'macarons', x:1064, y:236, r:28, solid:true },
+      { k:'whisk', x:1050, y:96, r:30, solid:true },
+      { k:'flour', x:760, y:420, r:62 },
+      { k:'sugar', x:190, y:620, r:44 },
+      { k:'flour', x:120, y:60, r:46 },
+      { k:'sugar', x:860, y:470, r:30 },
+    ],
+  },
+  wedding: {
+    name:'Wedding Cake', level:'Expert', theme:'bakery',
+    blurb:'Two short trails race round a towering wedding cake to the doors under the cake table. Nowhere to hide: build close and build strong.',
+    paths:[[[-40,200],[330,200],[330,560],[470,560],[470,720]], [[1140,200],[770,200],[770,560],[630,560],[630,720]]],
+    deco:[
+      { k:'cake', x:550, y:330, r:104, solid:true },
+      { k:'cupcakes', x:56, y:414, w:170, h:60, solid:true },
+      { k:'macarons', x:960, y:450, r:30, solid:true },
+      { k:'eggs', x:840, y:44, w:110, h:56, solid:true },
+      { k:'bowl', x:960, y:612, r:44, solid:true },
+      { k:'whisk', x:170, y:610, r:30, solid:true },
+      { k:'sugar', x:550, y:580, r:44 },
+      { k:'flour', x:190, y:96, r:52 },
+      { k:'flour', x:560, y:80, r:56 },
+      { k:'sugar', x:950, y:300, r:36 },
+    ],
+  },
+});
+const MAP_ORDER = ['block','bar','corner','bakery','diner','soup','rack','pantry','cold','rushd','freezer','back','deep','wedding'];
 const MAP_TIERS = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
 
 /* ---------------- Rounds ----------------
@@ -4034,7 +4106,7 @@ const G = {
   active:false, paused:false, over:false, won:false, speed:1,
   enemies:[], towers:[], projs:[], lobs:[], puddles:[], clouds:[], fx:[], parts:[], loaves:[], timers:[], tornados:[], whirls:[], traps:[], bosses:[],
   paraList:[], necros:[], bowls:[], iceFloes:false, noKids:false, curAtk:null,
-  storms:[], orbs:[], piles:[], minions:[], noIncome:false,
+  storms:[], orbs:[], piles:[], minions:[], noIncome:false, rolls:[], sheets:[],
   admin:{ infCash:false, god:false, dmgMult:1, debug:false },
 };
 
@@ -4290,7 +4362,7 @@ function setupGame(mapId, diff, mm, ch, mode, ev){
     paraList:[], necros:[], bowls:[], iceFloes:false, noKids:false, curAtk:null,
     nextId:1, time:0, pathToggle:0, xp:{}, xpGame:{}, xpMult: D.xp * (mm && !ch ? 2 : 1), attract:false,
     stats:{ kills:0, damage:0, earned:0, leaked:0, start }, glob:{ rush:null, boost:null, opening:null, chill:null, night:null, sabotage:null }, usedSecond:false, blitzCd:0,
-    minions:[], tbNext:null, grid:null,
+    minions:[], tbNext:null, grid:null, rolls:[], sheets:[],
     storms:[], orbs:[], piles:[], noIncome:false, pestHP:0, oakAt:null, loadT:0,
     leaps:[], queens:[], board:null,
     globalSlow:1, leakGuard:false, sellBonus:0, lastSnap:null, shake:0, abOrder:[], aimAt:null, hasPointer:false,
@@ -8452,6 +8524,7 @@ function moreTick(dt){
   utensilTick(dt);
   sprayTick(dt);
   riceTick(dt);
+  pinTick(dt);
   gmBuffTick(dt);
 }
 /* lives were lost: Nomads and Avengers get angry */
@@ -8586,6 +8659,7 @@ function runMoreAbility(t, ab){
     case 'flurry': case 'fullspin': case 'gravyflood': case 'grandpinch': return runUtensilAbility(t, ab);
     case 'bubblebath': case 'downpour': case 'hydroblast': return runSprayAbility(t, ab);
     case 'valve': case 'mochi': case 'serve': return runRiceAbility(t, ab);
+    case 'pinfall': case 'laminate': return runPinAbility(t, ab);
   }
   return runMoreParaAbility(t, ab);
 }
@@ -10256,6 +10330,7 @@ function utensilParaBar(t){
   if (t.type === 'susan'){ const w = s.windup || { max: 0.6 }; return { v: S.wind / w.max, c: '#e8b04a' }; }
   if (t.type === 'spray') return sprayParaBar(t);
   if (t.type === 'rice') return riceParaBar(t);
+  if (t.type === 'pin') return pinParaBar(t);
   return null;
 }
 function utensilParaUI(t){
@@ -10273,6 +10348,7 @@ function utensilParaUI(t){
   }
   if (t.type === 'spray') return sprayParaUI(t);
   if (t.type === 'rice') return riceParaUI(t);
+  if (t.type === 'pin') return pinParaUI(t);
   return null;
 }
 
@@ -10878,7 +10954,7 @@ function riceBurst(t, a, mul, list){
 }
 /* the attack: when the rice is ready, serve it (and everything kept warm); with nobody near, keep a pot warm */
 function riceFire(t, a, id){
-  if (a.kind !== 'cook') return false;
+  if (a.kind !== 'cook') return pinFire(t, a, id);
   const list = ricePests(t, a);
   if (!list.length){
     if (a.store && (t.riceStore || 0) < a.store){ t.riceStore = (t.riceStore || 0) + 1; return true; }
@@ -10990,6 +11066,347 @@ function riceParaUI(t){
   const S = t.sys;
   return { title:'The banquet', meter: { v: S.bowls / FEAST_BOWLS, c: '#f2c14e', text: S.bowls + ' of ' + FEAST_BOWLS + ' bowls served' },
     lines: ['Every steam burst serves a bowl. Each ' + FEAST_BOWLS + ' bowls served bring out the Feast: every pest on screen takes four times a burst’s damage through any shell and is glued in place (bosses are slowed).', 'Feasts so far: ' + fmt(S.feasts || 0) + '.'] };
+}
+
+'use strict';
+/* =====================================================================
+   Kitchen Siege — the Rolling Pin
+   It sets rolling pins down on the trail just ahead of the pests and rolls them back down the trail toward the
+   entrance, flattening every pest in the way, head on, until a pin has crushed `pierce` pests or rolled `reach`
+   along the trail. Pins roll along the floor, so they miss flying pests until they bounce (Bouncing Pins).
+     roll      the attack: `count` pins, each meeting a pest head on; dmg, pierce and type as any attack
+     reach     how far a pin rolls along the trail; speed, how fast; width, how much of the trail it covers
+     big       how big the pin is drawn (1 a plain pin, about 1.8 the Flattener)
+     flat      small pests are flattened, stunned that long (big: vehicles, boss: bosses)
+     sheet     the pin leaves a sheet of dough behind it: { dur, slow, big, boss, glue, vuln }
+     puff      every pest it crushes puffs up pastry round it: { dmg, r, n }
+     air       pins bounce as they roll and hit flying pests too
+   Abilities: Pinfall (pins roll down every trail from the exit) and Lamination (dough over every trail).
+   The engine calls in through pinFire (attacks), pinTick (each frame) and runPinAbility; the kitchen is drawn
+   through drawPinFloor (dough, under the pests) and drawPinRolls (the pins, over them).
+   ===================================================================== */
+Object.assign(ABILITIES, {
+  pinfall:  { name:'Pinfall',    desc:'Pins roll down every trail from the exit, crushing everything on the way at many times the damage.' },
+  laminate: { name:'Lamination', desc:'A sheet of dough rolls out over every trail: pests on it are glued in place, then slowed, and take more from every hit.' },
+});
+const QPN = [], QPN2 = [], QPN3 = [];
+const PIN_MAX = 70, SHEET_MAX = 50;
+let pinFlatTill = 0;
+
+/* where a trail is on screen: the first and last spots a pin can stand on */
+function pinTrailEnds(P){
+  if (P._pinEnds) return P._pinEnds;
+  let lo = null, hi = 0, seg = 0;
+  for (let d = 0; d <= P.len; d += 6){
+    const q = pathPos(P, d, seg); seg = q.seg;
+    if (q.x < 6 || q.x > W - 6 || q.y < 6 || q.y > H - 6) continue;
+    if (lo == null) lo = d;
+    hi = d;
+  }
+  P._pinEnds = { lo: lo == null ? 0 : lo, hi: lo == null ? P.len : hi };
+  return P._pinEnds;
+}
+/* a pin can crush it: on the floor (or the pin bounces), and the appliance can see it */
+function pinCan(t, e, a, air){ return canTarget(t, e, a) && !e.air && (air || a.air || !e.def.fly); }
+/* how its pins look: wood, marble, cast iron, the Flattener, pastry, the bakery line's gold */
+function pinLook(t){
+  if (t.paragon) return 'royal';
+  const [a, b, c] = t.up;
+  if (a >= 5) return 'giant';
+  if (a >= 3) return 'iron';
+  if (c >= 5) return 'gold';
+  if (a >= 1) return 'marble';
+  if (b >= 3) return 'pastry';
+  return 'wood';
+}
+
+/* one pin set down on trail `pi` at `d`, rolling back toward the entrance */
+function spawnRoll(t, a, pi, d, o){
+  o = o || {};
+  if (!G.rolls) G.rolls = [];
+  const P = G.paths[pi];
+  if (!P) return null;
+  if (G.rolls.length >= PIN_MAX){ const i = G.rolls.findIndex(r => r.done); G.rolls.splice(i >= 0 ? i : 0, 1); }
+  const ends = pinTrailEnds(P);
+  d = clamp(d, ends.lo, ends.hi);
+  const q = pathPos(P, d, 0), big = o.big || a.big || 1;
+  const r = { tw: t, a, spec: o.spec || a, path: pi, d, d0: d, lo: ends.lo, seg: q.seg, x: q.x, y: q.y, ang: q.ang,
+    left: o.reach || a.reach || 200, speed: o.speed || a.speed || 300, w: (a.width || 12) * Math.sqrt(big), pierce: o.pierce || a.pierce || 1,
+    n: 0, hit: new Set(), t: 0, spin: Math.random() * TAU, done: false, fade: 0, air: !!(o.air || a.air), big, look: o.look || pinLook(t), drop: 0.12 };
+  if (a.sheet && !o.noSheet){
+    if (!G.sheets) G.sheets = [];
+    const s = { path: pi, d0: d, d1: d, t: 0, dur: a.sheet.dur, S: a.sheet, tw: t, glued: new Set(), seed: Math.random() * 100, w: a.sheet.w || 0.78 };
+    G.sheets.push(s);
+    if (G.sheets.length > SHEET_MAX) G.sheets.shift();
+    r.sheet = s;
+  }
+  G.rolls.push(r);
+  return r;
+}
+
+/* the attack: a pin set down ahead of each of the leading pests in range */
+function pinFire(t, a, id){
+  if (a.kind !== 'roll') return false;
+  const range = attackRange(t, a), list = [];
+  for (const e of query(t.x, t.y, range, QPN)) if (pinCan(t, e, a) && G.paths[e.path]) list.push(e);
+  if (!list.length) return false;
+  const mode = a.mode || t.tg;
+  list.sort((p, q) => score(q, t, mode) - score(p, t, mode));
+  const n = a.count || 1, look = pinLook(t);
+  for (let i = 0; i < n; i++){
+    const e = list[i % list.length], k = Math.floor(i / list.length);
+    spawnRoll(t, a, e.path, e.d + 22 + e.r + k * 30, { look });
+  }
+  t.fireAnim = 0.3;
+  Hooks.sfx('roll');
+  return true;
+}
+
+/* a pest flattened under a pin */
+function pinCrush(r, e){
+  const a = r.a;
+  applyHit(e, r.spec, r.tw);
+  if (!e.dead){
+    const F = a.flat;
+    const dur = F ? (e.boss ? (F.boss || 0) : e.big ? (F.big || 0) : F.small) : 0;
+    if (dur > 0) stunE(e, dur);
+    if (!e.big || dur > 0){ e.flatT = Math.max(e.flatT || 0, (dur > 0 ? (e.boss ? dur * 0.4 : dur) : 0) + 0.2); pinFlatTill = Math.max(pinFlatTill, G.time + e.flatT); }
+  }
+  if (a.puff) pinPuff(r, e);
+  if (r.tw && r.tw.sys && r.tw.sys.crushed != null && !r.loaf) r.tw.sys.crushed++;
+  if (G.vis && !lowFx()){
+    for (let i = 0; i < 3; i++){ const an = r.ang + rand(-1.2, 1.2), v = rand(30, 90); part(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.35, i % 2 ? '#fff8ea' : '#ead2a0', 2.6, 'dust'); }
+  }
+  Hooks.sfx('squish');
+}
+/* puff pastry: the crushed pest puffs up and the pastry knocks into the pests round it */
+function pinPuff(r, e){
+  const P = r.a.puff;
+  if (!r.puffSpec){ r.puffSpec = { dmg: P.dmg, bonusBig: P.bonusBig || 0, pierce: 1, type: 'normal', ignoreImmune: !!r.a.ignoreImmune }; finalizeAttack(r.puffSpec, 0); }
+  let n = 0;
+  for (const o of query(e.x, e.y, P.r, QPN3)){
+    if (o === e || o.dead || o.air || n >= (P.n || 6)) continue;
+    if (!canTarget(r.tw, o, r.puffSpec)) continue;
+    applyHit(o, r.puffSpec, r.tw); n++;
+  }
+  if (G.vis && !lowFx()){
+    G.fx.push({ k:'ring', x: e.x, y: e.y, r0: 4, r1: P.r, t: 0, life: 0.3, c: '#f6dca0', w: 3 });
+    for (let i = 0; i < 6; i++){ const an = rand(0, TAU), v = rand(30, 90); part(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.45, i % 2 ? '#f2c46a' : '#fff3d0', 3, 'dust'); }
+  }
+}
+function stopRoll(r){
+  if (r.done) return;
+  r.done = true; r.fade = 0;
+  if (G.vis && !lowFx()) for (let i = 0; i < 5; i++){ const an = rand(0, TAU), v = rand(20, 60); part(r.x, r.y, Math.cos(an) * v, Math.sin(an) * v, 0.4, '#f4ead6', 3, 'dust'); }
+}
+function updateRolls(dt){
+  let gone = 0;
+  for (const r of G.rolls){
+    if (r.done){ r.fade += dt; if (r.fade > 0.35) gone++; continue; }
+    r.t += dt;
+    if (r.drop > 0){ r.drop -= dt; continue; }        // setting down
+    const P = G.paths[r.path];
+    if (!P){ r.done = true; gone++; continue; }
+    const d0 = r.d, step = Math.min(r.left, r.speed * dt);
+    r.d = Math.max(r.lo, r.d - step); r.left -= d0 - r.d;
+    const q = pathPos(P, r.d, r.seg); r.x = q.x; r.y = q.y; r.seg = q.seg; r.ang = q.ang;
+    r.spin += (d0 - r.d) / (5.5 * r.big);
+    if (r.sheet) r.sheet.d1 = r.d;
+    /* every pest on its trail it passed over this step: each once */
+    const lo = r.d - r.w, hi = d0 + r.w;
+    for (const e of query(r.x, r.y, r.w + (d0 - r.d) + 6, QPN2)){
+      if (e.path !== r.path || r.hit.has(e.id) || e.d + e.r < lo || e.d - e.r > hi) continue;
+      if (!pinCan(r.tw, e, r.a, r.air)) continue;
+      r.hit.add(e.id);
+      pinCrush(r, e);
+      if (++r.n >= r.pierce) break;
+    }
+    if (r.n >= r.pierce || r.left <= 0.01 || r.d <= r.lo + 0.01) stopRoll(r);
+  }
+  if (gone) G.rolls = G.rolls.filter(r => !(r.done && (r.fade > 0.35 || !G.paths[r.path])));
+}
+/* dough on the trail: pests on it are slowed, glued once as they step on, and take more from every hit */
+const PIN_BY_PATH = [];
+function updateSheets(dt){
+  let gone = 0;
+  for (const s of G.sheets){ s.t += dt; if (s.t >= s.dur) gone++; }
+  if (gone) G.sheets = G.sheets.filter(s => s.t < s.dur);
+  if (!G.sheets.length) return;
+  for (let i = 0; i < G.paths.length; i++) (PIN_BY_PATH[i] || (PIN_BY_PATH[i] = [])).length = 0;
+  for (const e of G.enemies) if (!e.dead && !e.air && !e.def.fly && !(e.burrowT > 0) && PIN_BY_PATH[e.path]) PIN_BY_PATH[e.path].push(e);
+  for (const s of G.sheets){
+    const lo = Math.min(s.d0, s.d1), hi = Math.max(s.d0, s.d1), S = s.S, list = PIN_BY_PATH[s.path];
+    if (hi - lo < 4 || !list) continue;
+    for (const e of list){
+      if (e.d < lo || e.d > hi) continue;
+      const m = e.boss ? (S.boss || 1) : e.big ? (S.big || 1) : S.slow;
+      if (m < 1) slowE(e, m, 0.25);
+      if (S.glue && !s.glued.has(e.id) && (!e.big || S.bigGlue)){
+        s.glued.add(e.id);
+        stunE(e, e.big ? S.bigGlue : S.glue);
+      }
+      if (S.vuln) setVuln(e, { amt: S.vuln, dur: 0.3 });
+    }
+  }
+}
+function pinTick(dt){
+  if (G.rolls && G.rolls.length) updateRolls(dt);
+  if (G.sheets && G.sheets.length){ growSheets(dt); updateSheets(dt); }
+  if (G.time < pinFlatTill) for (const e of G.enemies) if (e.flatT > 0) e.flatT -= dt;
+}
+
+/* ---------------- abilities ---------------- */
+function runPinAbility(t, ab){
+  switch (ab.id){
+    case 'pinfall': {
+      if (!G.roundActive && !G.attract) return false;
+      const a = t.s.atk.main;
+      if (!a) return false;
+      const spec = Object.assign({}, a, { dmg: a.dmg * ab.mul, bonusBig: (a.bonusBig || 0) * ab.mul, bonusBoss: (a.bonusBoss || 0) * ab.mul });
+      finalizeAttack(spec, 0);
+      const look = ab.gold ? 'gold' : pinLook(t);
+      G.paths.forEach((P, pi) => {
+        const ends = pinTrailEnds(P);
+        for (let i = 0; i < ab.n; i++) G.timers.push({ t: i * ab.every, soft: true, fn: () => {
+          if (G.towers.indexOf(t) < 0) return;
+          spawnRoll(t, a, pi, ends.hi - 4, { spec, pierce: ab.pierce, reach: ends.hi - ends.lo, speed: Math.max(560, (a.speed || 300) * 1.8), air: true, look, noSheet: !ab.sheet, big: Math.max(a.big || 1, 1.2) });
+        } });
+      });
+      if (G.vis) G.fx.push({ k:'flash', c:'rgba(255,236,190,0.35)', t:0, life:0.6 });
+      Hooks.sfx('roll');
+      return true;
+    }
+    case 'laminate': {
+      if (!G.roundActive && !G.attract) return false;
+      if (!G.sheets) G.sheets = [];
+      const S = { dur: ab.dur, slow: ab.slow, big: ab.big, boss: ab.boss, glue: ab.glue, bigGlue: ab.bigGlue || 0, vuln: ab.vuln, w: 0.95 };
+      G.paths.forEach((P, pi) => {
+        const ends = pinTrailEnds(P);
+        G.sheets.push({ path: pi, d0: ends.hi, d1: ends.hi, t: 0, dur: ab.dur, S, tw: t, glued: new Set(), seed: Math.random() * 100, w: S.w, grow: { to: ends.lo, speed: (ends.hi - ends.lo) / 0.8 } });
+      });
+      if (G.vis) G.fx.push({ k:'flash', c:'rgba(246,226,180,0.4)', t:0, life:0.7 });
+      Hooks.sfx('roll');
+      return true;
+    }
+  }
+  return false;
+}
+/* a Lamination sheet rolls out over its trail from the exit */
+function growSheets(dt){
+  if (!G.sheets) return;
+  for (const s of G.sheets) if (s.grow){ s.d1 = Math.max(s.grow.to, s.d1 - s.grow.speed * dt); if (s.d1 <= s.grow.to) s.grow = null; }
+}
+
+/* ---------------- drawing ---------------- */
+const PIN_LOOKS = {
+  wood:   { barrel:'#e6c592', edge:'#b58d55', grip:'#9a6534', gripEdge:'#6e4320', shine:'rgba(255,255,255,0.4)' },
+  marble: { barrel:'#f1f0ec', edge:'#a9b0b3', grip:'#7a6a5a', gripEdge:'#4a3e34', shine:'rgba(255,255,255,0.7)', vein:'rgba(120,130,140,0.45)' },
+  pastry: { barrel:'#e9cf9a', edge:'#b8935a', grip:'#c9784a', gripEdge:'#7a4a22', shine:'rgba(255,255,255,0.45)', dust:true },
+  iron:   { barrel:'#5d666b', edge:'#2a2f33', grip:'#8a5a2a', gripEdge:'#4a2a10', shine:'rgba(255,255,255,0.35)' },
+  giant:  { barrel:'#4a5257', edge:'#1d2124', grip:'#e2383f', gripEdge:'#7a1a1e', shine:'rgba(255,255,255,0.4)', rivets:true },
+  gold:   { barrel:'#f2c14e', edge:'#a8770e', grip:'#fff1c2', gripEdge:'#a8770e', shine:'rgba(255,255,255,0.75)' },
+  royal:  { barrel:'#f6e7c8', edge:'#c79a1c', grip:'#7b5cff', gripEdge:'#3a2a8a', shine:'rgba(255,255,255,0.8)', vein:'rgba(199,154,28,0.6)' },
+};
+/* one pin from above: a barrel across the trail with a handle at each end, rolling along it */
+function drawPinAt(g, x, y, ang, spin, big, look, alpha, lift){
+  const L = PIN_LOOKS[look] || PIN_LOOKS.wood, R = 5.6 * big, half = 12.5 * big, grip = 6 * big;
+  g.save();
+  g.globalAlpha *= alpha;
+  if (lift > 0){ g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(x + 2, y + 3, half + grip * 0.6, R * 0.9, ang + Math.PI / 2, 0, TAU); g.fill(); }
+  g.translate(x, y - (lift || 0)); g.rotate(ang + Math.PI / 2);
+  if (!lift){ g.fillStyle = 'rgba(0,0,0,0.2)'; rr(g, -half - grip + 2, -R + 3, (half + grip) * 2, R * 2, R); g.fill(); }
+  /* the handles */
+  for (const sd of [-1, 1]){
+    rr(g, sd > 0 ? half - 1 : -half - grip + 1, -R * 0.55, grip, R * 1.1, R * 0.5);
+    g.fillStyle = L.grip; g.fill(); g.strokeStyle = L.gripEdge; g.lineWidth = 1; g.stroke();
+  }
+  /* the barrel, with stripes that roll round it */
+  rr(g, -half, -R, half * 2, R * 2, R * 0.9);
+  g.fillStyle = L.barrel; g.fill(); g.strokeStyle = L.edge; g.lineWidth = 1.1; g.stroke();
+  g.save(); rr(g, -half, -R, half * 2, R * 2, R * 0.9); g.clip();
+  for (let k = 0; k < 3; k++){
+    const p = Math.sin(spin + k * TAU / 3) * R;
+    if (Math.cos(spin + k * TAU / 3) < 0) continue;     // round the back
+    g.fillStyle = L.vein || 'rgba(0,0,0,0.1)'; g.fillRect(-half, p - 0.6, half * 2, 1.2);
+  }
+  if (L.rivets) for (let i = -2; i <= 2; i++){ g.fillStyle = '#c9d2d6'; g.beginPath(); g.arc(i * half / 2.6, Math.sin(spin + i) * R * 0.6, 1.1 * big, 0, TAU); g.fill(); }
+  g.fillStyle = L.shine; g.fillRect(-half + 2, -R * 0.62, half * 2 - 4, R * 0.32);
+  if (L.dust){ g.fillStyle = 'rgba(255,255,255,0.7)'; for (let i = 0; i < 5; i++) g.fillRect(-half + 3 + i * half * 0.42, Math.sin(spin * 1.3 + i) * R * 0.7, 1.4, 1.4); }
+  g.restore();
+  g.restore();
+}
+function drawPinRolls(g, time){
+  if (!G.rolls || !G.rolls.length) return;
+  for (const r of G.rolls){
+    const a = r.done ? Math.max(0, 1 - r.fade / 0.35) : 1;
+    const lift = r.drop > 0 ? r.drop / 0.12 * 10 : r.air && !r.done ? Math.abs(Math.sin(r.t * 13)) * 7 : 0;
+    drawPinAt(g, r.x, r.y, r.ang, r.spin, r.big, r.look, a, lift);
+    /* flour kicked up behind a rolling pin */
+    if (!r.done && G.vis && !lowFx() && Math.random() < 0.25) part(r.x + rand(-4, 4), r.y + rand(-4, 4), rand(-12, 12), rand(-20, -5), 0.5, '#fbf3e2', 2.4, 'dust');
+  }
+}
+/* the dough: a pale sheet along the trail, rolled out behind the pin, fading as it dries */
+function drawPinFloor(g, time){
+  if (!G.sheets || !G.sheets.length) return;
+  for (const s of G.sheets){
+    const P = G.paths[s.path];
+    if (!P) continue;
+    const lo = Math.min(s.d0, s.d1), hi = Math.max(s.d0, s.d1);
+    if (hi - lo < 3) continue;
+    const fade = Math.max(0, Math.min(1, (s.dur - s.t) / 0.6, s.t * 8 + 0.3));
+    const pts = [];
+    let seg = 0;
+    for (let d = lo; ; d += 10){
+      const q = pathPos(P, Math.min(d, hi), seg); seg = q.seg; pts.push(q);
+      if (d >= hi) break;
+    }
+    const w = PATH_W * s.w;
+    g.save(); g.globalAlpha *= fade; g.lineCap = 'round'; g.lineJoin = 'round';
+    const line = () => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); };
+    line(); g.strokeStyle = 'rgba(140,100,50,0.35)'; g.lineWidth = w + 4; g.stroke();
+    line(); g.strokeStyle = s.S.glue ? '#f6dfa8' : '#f3e3bd'; g.lineWidth = w; g.stroke();
+    line(); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = w * 0.45; g.stroke();
+    /* flour dusting and a few air bubbles in the dough */
+    if (!lowFx()) for (let i = 1; i < pts.length; i += 2){
+      const q = pts[i], k = Math.sin(i * 12.9898 + s.seed) * 0.5;
+      g.fillStyle = i % 4 === 1 ? 'rgba(255,255,255,0.7)' : 'rgba(205,165,100,0.35)';
+      g.beginPath(); g.arc(q.x + Math.cos(q.ang + Math.PI / 2) * k * w, q.y + Math.sin(q.ang + Math.PI / 2) * k * w, 1.6, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+}
+
+/* ---------------- the paragon: a batch of dough proving ----------------
+   Every pest its pins crush goes into the batch. When the batch is full, the Grand Loaf comes out of the oven: one
+   giant golden pin rolls down every trail from the exit at six times the damage, flattening everything, bosses too. */
+const PIN_BATCH = 150;
+PARA.pin = {
+  init: () => ({ crushed: 0, batches: 0, glow: 0 }),
+  tick(t, dt){
+    const S = t.sys;
+    if (S.glow > 0) S.glow -= dt;
+    if (S.crushed < PIN_BATCH || !G.roundActive) return;
+    S.crushed = 0; S.batches++; S.glow = 1;
+    const a = t.s.atk.main;
+    if (!a) return;
+    const spec = Object.assign({}, a, { dmg: a.dmg * 6, bonusBig: (a.bonusBig || 0) * 6, bonusBoss: (a.bonusBoss || 0) * 3, flat: { small: 2, big: 1, boss: 0.6 }, sheet: null, puff: null });
+    finalizeAttack(spec, 0);
+    G.paths.forEach((P, pi) => {
+      const ends = pinTrailEnds(P), r = spawnRoll(t, spec, pi, ends.hi - 4, { spec, pierce: 400, reach: ends.hi - ends.lo, speed: 520, air: true, look: 'gold', big: 2.6, noSheet: true });
+      if (r) r.loaf = true;
+    });
+    if (G.vis){ G.shake = Math.max(G.shake, 0.6); G.fx.push({ k:'flash', c:'rgba(255,214,120,0.4)', t:0, life:0.7 }); }
+    Hooks.sfx('roll');
+  },
+  round(t, when){ if (when === 'start') t.sys.glow = 0; },
+  save: S => ({ c: S.crushed || 0, b: S.batches || 0 }),
+  load(S, d){ S.crushed = clamp(Math.floor(+d.c || 0), 0, PIN_BATCH); S.batches = clamp(Math.floor(+d.b || 0), 0, 1e7); },
+};
+function pinParaBar(t){ const S = t.sys; return { v: S.crushed / PIN_BATCH, c: '#f2c14e', txt: S.crushed + '/' + PIN_BATCH + ' BATCH' }; }
+function pinParaUI(t){
+  const S = t.sys;
+  return { title:'The batch', meter: { v: S.crushed / PIN_BATCH, c: '#f2c14e', text: S.crushed + ' of ' + PIN_BATCH + ' pests in the batch' },
+    lines: ['Every pest its pins crush goes into the batch. When ' + PIN_BATCH + ' are in, the Grand Loaf comes out of the oven: one giant golden pin rolls down every trail from the exit at six times the damage, flattening everything in its way, bosses too.', 'Grand Loaves so far: ' + fmt(S.batches || 0) + '.'] };
 }
 
 'use strict';
@@ -12618,7 +13035,7 @@ function importCollection(code){
 /* ---------------- Remix: a built-in appliance as a starting design ----------------
    Its look, price, range, ghost sight and main attack are read off the real appliance; the paths keep the real
    upgrade names and prices, with changes that suit the attack. */
-const REMIX_STYLE = { cook:'pulse', spray:'flame', proj:'throw', pulse:'pulse', radial:'pulse', hitscan:'snipe', beam:'beam', bolt:'beam', lob:'lob', flame:'flame', tornado:'whirl', grab:'grab', catch:'grab', trap:'spikes', slick:'lob', cloud:'lob' };
+const REMIX_STYLE = { roll:'throw', cook:'pulse', spray:'flame', proj:'throw', pulse:'pulse', radial:'pulse', hitscan:'snipe', beam:'beam', bolt:'beam', lob:'lob', flame:'flame', tornado:'whirl', grab:'grab', catch:'grab', trap:'spikes', slick:'lob', cloud:'lob' };
 function remixDesign(type){
   const T = TOWERS[type];
   if (!T || T.custom || T.hero) return null;
@@ -13389,9 +13806,9 @@ function lookChoiceName(choice){ return choice.startsWith('b:') ? (bodyById(choi
    kitchen is deleted. Share codes start KSM1:.
    ===================================================================== */
 const KITCHEN_MAX = 24, KITCHEN_PREFIX = 'KSM1:', KM_TRAILS = 3, KM_POINTS = 40, KM_WATER_MAX = 4, KM_DECO_MAX = 30, KM_MIN_LEN = 900;
-const KM_THEMES = { block:'Butcher block (wood)', diner:'Diner (checkerboard)', pantry:'Pantry (kraft paper)', freezer:'Freezer (steel)' };
+const KM_THEMES = { block:'Butcher block (wood)', diner:'Diner (checkerboard)', pantry:'Pantry (kraft paper)', freezer:'Freezer (steel)', bakery:'Bakery (marble)' };
 const KM_WATER = { sink:'Sink', soda:'Soda spill', puddle:'Puddle', melt:'Meltwater' };
-const KM_DECO_NAMES = { board:'Cutting board', lemons:'Lemons', pin:'Rolling pin', garlic:'Garlic', salt:'Salt shaker', herbs:'Herbs', flour:'Flour dust', stool:'Stool', booth:'Booth', jukebox:'Jukebox', jar:'Jar', can:'Can', box:'Box', sack:'Sack', crate:'Crate', peas:'Frozen peas', pillar:'Pillar', frost:'Frost' };
+const KM_DECO_NAMES = { board:'Cutting board', lemons:'Lemons', pin:'Rolling pin', garlic:'Garlic', salt:'Salt shaker', herbs:'Herbs', flour:'Flour dust', stool:'Stool', booth:'Booth', jukebox:'Jukebox', jar:'Jar', can:'Can', box:'Box', sack:'Sack', crate:'Crate', peas:'Frozen peas', pillar:'Pillar', frost:'Frost', cake:'Cake', cupcakes:'Cupcakes', eggs:'Eggs', bowl:'Mixing bowl', whisk:'Whisk', macarons:'Macarons', sugar:'Sprinkles' };
 /* each prop's size and whether it blocks building, taken from the built-in kitchens */
 const KM_DECO = (() => {
   const out = {};
@@ -13698,7 +14115,7 @@ const GM_PRESETS = {
   basics: { name:'Back to Basics', tag:'fun', blurb:'Upgrades stop at tier 3, no abilities, and you start rich.', rules:{ maxTier:3, cash:3000 }, flags:{ noAbilities:true } },
   knives: { name:'Knife Party', tag:'fun', blurb:'Knife Blocks are cheap and deadly; nothing else is half as good.', towers:{ knife:{ dmg:3, rate:1.5, cost:0.5 }, all:{ dmg:0.5 } } },
   marathon:{ name:'Marathon', tag:'hard', blurb:'Win on round 100 with 500 lives.', rules:{ win:100, lives:500 } },
-  chessclub:{ name:'Chess Club', tag:'fun', blurb:'The Chess Set is the only appliance in the shop, and it is a little cheaper and stronger. Head chefs still help.', towers: Object.assign(Object.fromEntries(['knife','toaster','blender','dish','grill','fryer','freezer','micro','siphon','oven','mixer','pasta','gatling','boat','sub','heli','saucer','espresso','bread','mandoline','caddy','saucepan','bot','pets','lobster','chopsticks','susan','spray','rice'].map(k => [k, { ban:true }])), { chess:{ dmg:1.5, cost:0.75 } }) },
+  chessclub:{ name:'Chess Club', tag:'fun', blurb:'The Chess Set is the only appliance in the shop, and it is a little cheaper and stronger. Head chefs still help.', towers: Object.assign(Object.fromEntries(['knife','toaster','blender','dish','grill','fryer','freezer','micro','siphon','oven','mixer','pasta','gatling','boat','sub','heli','saucer','espresso','bread','mandoline','caddy','saucepan','bot','pets','lobster','chopsticks','susan','spray','rice','pin'].map(k => [k, { ban:true }])), { chess:{ dmg:1.5, cost:0.75 } }) },
   ironchef:{ name:'Iron Chef', tag:'hard', blurb:'One life. One leak and it is over. You start with extra cash to get set up.', rules:{ lives:1, cash:1500 } },
   zen:    { name:'Zen Kitchen', tag:'easy', blurb:'A calm shift: pests are slower and softer, and pay a bit less.', rules:{ speed:0.7, hp:0.75, income:0.85 } },
   turbo:  { name:'Turbo', tag:'fun', blurb:'Everything is twice as fast: pests run double speed and every appliance attacks twice as often.', rules:{ speed:2 }, towers:{ all:{ rate:2 } } },
@@ -16673,6 +17090,7 @@ const MapArt = (() => {
     diner:   { border:'#5e161c', shadow:'rgba(0,0,0,0.35)' },
     pantry:  { border:'#7d5a2c', shadow:'rgba(0,0,0,0.35)' },
     freezer: { border:'#2a3a44', shadow:'rgba(20,40,60,0.35)' },
+    bakery:  { border:'#b9874a', shadow:'rgba(90,60,30,0.24)' },
   };
 
   function strokePaths(g, paths, width, color, dash){
@@ -16813,6 +17231,47 @@ const MapArt = (() => {
   }
 
   /* ---------- decorations ---------- */
+  /* the bakery: a white marble counter with grey veins, dusted with flour and sugar */
+  function bgBakery(g, rnd){
+    g.fillStyle = '#f1eee8'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 26; i++){
+      const tone = 0.5 + rnd() * 0.5;
+      g.fillStyle = 'rgba(' + Math.round(225 + tone * 20) + ',' + Math.round(222 + tone * 18) + ',' + Math.round(215 + tone * 18) + ',0.55)';
+      ell(g, rnd() * W, rnd() * H, 60 + rnd() * 160, 30 + rnd() * 90, rnd() * Math.PI); g.fill();
+    }
+    /* the veins: long wandering grey lines with thinner branches */
+    for (let i = 0; i < 14; i++){
+      let x = rnd() * W, y = rnd() * H, a = rnd() * TAU;
+      const w0 = 0.6 + rnd() * 1.6, n = 30 + Math.floor(rnd() * 40);
+      g.strokeStyle = 'rgba(120,124,130,' + (0.14 + rnd() * 0.16) + ')'; g.lineWidth = w0; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < n; k++){
+        a += (rnd() - 0.5) * 0.7; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y);
+        if (rnd() < 0.06){ g.stroke(); g.save(); g.lineWidth = w0 * 0.45; g.beginPath(); g.moveTo(x, y); let bx = x, by = y, ba = a + (rnd() < 0.5 ? 1 : -1) * (0.6 + rnd()); for (let m = 0; m < 10; m++){ ba += (rnd() - 0.5) * 0.8; bx += Math.cos(ba) * 7; by += Math.sin(ba) * 7; g.lineTo(bx, by); } g.stroke(); g.restore(); g.beginPath(); g.moveTo(x, y); }
+      }
+      g.stroke();
+    }
+    /* flour dusting and a few sugar crystals */
+    for (let i = 0; i < 9; i++){
+      const x = rnd() * W, y = rnd() * H, r = 40 + rnd() * 70;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      for (let k = 0; k < 24; k++){ const an = rnd() * TAU, d = rnd() * r * 0.8; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x + Math.cos(an) * d, y + Math.sin(an) * d, 1.2, 1.2); }
+    }
+    for (let i = 0; i < 140; i++){ g.fillStyle = 'rgba(255,255,255,' + (0.5 + rnd() * 0.4) + ')'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 1.4, 1 + rnd() * 1.4); }
+    const lg = g.createLinearGradient(0, 0, W, H);
+    lg.addColorStop(0, 'rgba(255,255,255,0.18)'); lg.addColorStop(0.6, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(120,100,80,0.10)');
+    g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  }
+  /* the trail: baking parchment, folded and lightly browned in spots */
+  function parchmentTexture(g, rnd){
+    g.fillStyle = '#efdfbd'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,120,70,0.13)'; g.lineWidth = 1;
+    for (let d = -H; d < W; d += 34){ g.beginPath(); g.moveTo(d, 0); g.lineTo(d + H * 0.6, H); g.stroke(); }
+    for (let i = 0; i < 90; i++){ const x = rnd() * W, y = rnd() * H, r = 3 + rnd() * 9; g.fillStyle = 'rgba(190,140,80,' + (0.06 + rnd() * 0.1) + ')'; ell(g, x, y, r, r * (0.5 + rnd() * 0.5), rnd() * 3); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    for (let i = 0; i < 40; i++) g.fillRect(rnd() * W, rnd() * H, 20 + rnd() * 40, 1);
+  }
   function shadowBlob(g, x, y, rx, ry){ g.fillStyle = 'rgba(0,0,0,0.22)'; ell(g, x, y, rx, ry); g.fill(); }
   function deco(g, d, rnd){
     switch (d.k){
@@ -16839,6 +17298,92 @@ const MapArt = (() => {
         const ls = [[-9, -6], [8, -8], [0, 8], [-11, 9], [11, 7]];
         for (const [lx, ly] of ls){ ell(g, d.x + lx, d.y + ly, 9, 7, rnd()); fillStroke(g, '#f5d23c', '#c9a51c', 1.2); ell(g, d.x + lx - 2, d.y + ly - 2, 3, 2); g.fillStyle = 'rgba(255,255,255,0.55)'; g.fill(); }
         ell(g, d.x + 14, d.y - 14, 7, 3, -0.6); fillStroke(g, '#4f9a45', '#2f6d2a', 1);
+        break;
+      }
+      /* ---- the bakery's props ---- */
+      case 'cake': {
+        /* a cake on a stand: the bigger it is, the more tiers (a wedding cake has three) */
+        const tiers = d.r >= 80 ? 3 : d.r >= 50 ? 2 : 1;
+        shadowBlob(g, d.x + 6, d.y + 8, d.r, d.r * 0.92);
+        circle(g, d.x, d.y, d.r); fillStroke(g, '#f4f6f6', '#b8c2c7', 2);
+        circle(g, d.x, d.y, d.r - 4); g.strokeStyle = 'rgba(150,160,166,0.45)'; g.lineWidth = 1; g.stroke();
+        for (let i = 0; i < tiers; i++){
+          const r = (d.r - 8) * (1 - i * 0.3), pink = i % 2 === 1;
+          circle(g, d.x, d.y, r); fillStroke(g, pink ? '#f7d3dc' : '#fffaf2', pink ? '#d99aa9' : '#d9cbb4', 1.5);
+          /* piped pearls round each tier */
+          const n = Math.max(10, Math.round(r * 0.55));
+          for (let k = 0; k < n; k++){ const a = k / n * TAU; circle(g, d.x + Math.cos(a) * (r - 3), d.y + Math.sin(a) * (r - 3), 2.1); fillStroke(g, '#ffffff', 'rgba(190,170,150,0.7)', 0.6); }
+        }
+        if (tiers >= 3){
+          /* the topper: two little figures under an arch of sugar flowers */
+          for (let k = 0; k < 7; k++){ const a = -Math.PI * 0.95 + k * 0.32; circle(g, d.x + Math.cos(a) * 15, d.y + 4 + Math.sin(a) * 15, 3.4); fillStroke(g, k % 2 ? '#f278b4' : '#ffd1e6', '#c9507a', 0.7); }
+          circle(g, d.x - 4, d.y + 2, 4); fillStroke(g, '#2a2220', '#000', 0.6); circle(g, d.x + 4, d.y + 2, 4); fillStroke(g, '#ffffff', '#b8c2c7', 0.6);
+        } else {
+          /* strawberries on top */
+          for (const [sx, sy] of [[-8, -5], [7, -7], [0, 8], [-10, 9], [10, 6]]){ ell(g, d.x + sx, d.y + sy, 5, 6, 0.4); fillStroke(g, '#e2383f', '#9a1f24', 1); ell(g, d.x + sx, d.y + sy - 5, 3, 1.6); g.fillStyle = '#4f9a45'; g.fill(); }
+        }
+        break;
+      }
+      case 'cupcakes': {
+        g.fillStyle = 'rgba(70,50,30,0.22)'; rr(g, d.x + 5, d.y + 7, d.w, d.h, 10); g.fill();
+        rr(g, d.x, d.y, d.w, d.h, 10); fillStroke(g, '#8f9aa0', '#4d585d', 2);
+        const cols = Math.max(2, Math.round(d.w / 34)), rows = Math.max(1, Math.round(d.h / 34)), cw = d.w / cols, ch = d.h / rows;
+        const frost = ['#f7d3dc', '#ffd166', '#bfe9ff', '#d9f2c4', '#e8d4ff', '#ffffff'];
+        let k = 0;
+        for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++){
+          const cx = d.x + cw * (i + 0.5), cy = d.y + ch * (j + 0.5), r = Math.min(cw, ch) * 0.4;
+          circle(g, cx, cy, r + 2); fillStroke(g, '#c98a45', '#8a5a2b', 1);
+          circle(g, cx, cy, r); fillStroke(g, frost[k % frost.length], 'rgba(0,0,0,0.15)', 1);
+          g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, r * 0.55, 0.3, 4.4); g.stroke();
+          circle(g, cx + r * 0.2, cy - r * 0.25, 2.2); g.fillStyle = '#e2383f'; g.fill();
+          k++;
+        }
+        break;
+      }
+      case 'eggs': {
+        g.fillStyle = 'rgba(70,50,30,0.22)'; rr(g, d.x + 4, d.y + 6, d.w, d.h, 8); g.fill();
+        rr(g, d.x, d.y, d.w, d.h, 8); fillStroke(g, '#c9c2b4', '#958c7c', 1.6);
+        const cols = Math.max(2, Math.round(d.w / 22)), rows = 2, cw = d.w / cols, ch = d.h / rows;
+        for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++){
+          const cx = d.x + cw * (i + 0.5), cy = d.y + ch * (j + 0.5);
+          circle(g, cx, cy, Math.min(cw, ch) * 0.46); g.fillStyle = 'rgba(120,110,95,0.25)'; g.fill();
+          ell(g, cx, cy - 1, Math.min(cw, ch) * 0.36, Math.min(cw, ch) * 0.42); fillStroke(g, (i + j) % 3 ? '#fbf3e6' : '#f0d8b8', '#cbb79a', 0.8);
+          ell(g, cx - 2, cy - 4, 2.4, 1.4, -0.5); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fill();
+        }
+        break;
+      }
+      case 'bowl': {
+        shadowBlob(g, d.x + 5, d.y + 7, d.r, d.r * 0.9);
+        circle(g, d.x, d.y, d.r); fillStroke(g, '#dfe5e8', '#8f9aa0', 2.2);
+        circle(g, d.x, d.y, d.r - 6); fillStroke(g, '#f2dca4', '#c9a36a', 1.2);
+        g.strokeStyle = 'rgba(200,160,90,0.6)'; g.lineWidth = 1.2;
+        for (let k = 0; k < 3; k++){ g.beginPath(); g.arc(d.x + 2, d.y + 1, (d.r - 10) * (0.3 + k * 0.25), k, k + 3.6); g.stroke(); }
+        /* the whisk resting in it */
+        g.save(); g.translate(d.x + d.r * 0.2, d.y - d.r * 0.1); g.rotate(-0.7);
+        rr(g, 0, -2.2, d.r * 1.1, 4.4, 2.2); fillStroke(g, '#7a5a3a', '#4a3020', 1);
+        g.strokeStyle = '#c9d2d6'; g.lineWidth = 1.2; for (const w of [-5, 0, 5]){ g.beginPath(); g.ellipse(-8, 0, 12, Math.abs(w) + 2.5, 0, 0, TAU); g.stroke(); }
+        g.restore();
+        break;
+      }
+      case 'whisk': {
+        g.save(); g.translate(d.x, d.y); g.rotate(-0.5);
+        g.fillStyle = 'rgba(60,50,40,0.2)'; ell(g, 4, 6, d.r * 1.1, 7); g.fill();
+        rr(g, 2, -3, d.r * 1.05, 6, 3); fillStroke(g, '#2a9d8f', '#1d6f65', 1);
+        g.strokeStyle = '#b8c2c7'; g.lineWidth = 1.4; for (const w of [3, 6.5, 10]){ g.beginPath(); g.ellipse(-d.r * 0.45, 0, d.r * 0.55, w, 0, 0, TAU); g.stroke(); }
+        g.restore();
+        break;
+      }
+      case 'macarons': {
+        shadowBlob(g, d.x + 4, d.y + 6, d.r, d.r * 0.9);
+        circle(g, d.x, d.y, d.r); fillStroke(g, '#ffffff', '#c9b9a8', 1.6);
+        const cols = ['#f7b8c8', '#c9e7a6', '#f6d36b', '#c8b4f2', '#a6dcf2', '#f2b48a'], n = 6;
+        for (let k = 0; k < n; k++){ const a = k / n * TAU + 0.3, x = d.x + Math.cos(a) * d.r * 0.52, y = d.y + Math.sin(a) * d.r * 0.52; circle(g, x, y, d.r * 0.3); fillStroke(g, cols[k], shade(cols[k], -0.3), 1); circle(g, x - 1.5, y - 1.5, d.r * 0.1); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fill(); }
+        circle(g, d.x, d.y, d.r * 0.3); fillStroke(g, '#f7b8c8', shade('#f7b8c8', -0.3), 1);
+        break;
+      }
+      case 'sugar': {
+        const cols = ['#f278b4', '#ffd166', '#7ee07a', '#7fb3ff', '#ffffff', '#ff9a3c'];
+        for (let k = 0; k < 70; k++){ const a = rnd() * TAU, r = Math.sqrt(rnd()) * d.r; g.save(); g.translate(d.x + Math.cos(a) * r, d.y + Math.sin(a) * r); g.rotate(rnd() * Math.PI); g.fillStyle = cols[k % cols.length]; rr(g, -2.2, -0.8, 4.4, 1.6, 0.8); g.fill(); g.restore(); }
         break;
       }
       case 'pin': {
@@ -17140,7 +17685,7 @@ const MapArt = (() => {
     g.fillStyle = lg; g.fillRect(0, 0, W, H);
   }
   /* how thick each kitchen's trail is in 3D: a cutting mat, a runner, a strip of paper, a steel walkway */
-  const TRAIL_T = { block: 2.5, diner: 3, pantry: 1.6, freezer: 4 };
+  const TRAIL_T = { block: 2.5, diner: 3, pantry: 1.6, freezer: 4, bakery: 2 };
   /* render(id, k): the map's background at scale k. In 3D its props are models; with opt.split they are left out of
      the picture and listed on it (canvas.props, back to front) to be drawn among the appliances. */
   function render(mapId, k, opt){
@@ -17161,6 +17706,7 @@ const MapArt = (() => {
     if (M.theme === 'block') bgBlock(g, rnd);
     else if (M.theme === 'diner') bgDiner(g, rnd);
     else if (M.theme === 'pantry') bgPantry(g, rnd);
+    else if (M.theme === 'bakery') bgBakery(g, rnd);
     else bgFreezer(g, rnd);
     if (d3) floorLight(g);
     for (const d of M.deco) if (!d.solid) deco(g, d, rnd);
@@ -17190,6 +17736,9 @@ const MapArt = (() => {
     } else if (M.theme === 'pantry'){
       g.drawImage(maskedLayer(k, paths, PATH_W, g2 => kraftTexture(g2, mulberry32(7))), 0, 0, W, H);
       strokePaths(g, paths, 2, 'rgba(120,85,40,0.55)', [10, 9]);
+    } else if (M.theme === 'bakery'){
+      g.drawImage(maskedLayer(k, paths, PATH_W, g2 => parchmentTexture(g2, mulberry32(11))), 0, 0, W, H);
+      strokePaths(g, paths, 4, 'rgba(255,255,255,0.7)', [1, 11]);
     } else {
       g.drawImage(maskedLayer(k, paths, PATH_W, gratingTexture), 0, 0, W, H);
       strokePaths(g, paths, PATH_W + 2, 'rgba(230,246,255,0.35)', [2, 7]);
@@ -17783,6 +18332,8 @@ const Art = (() => {
     const A = e.air;
     if (A) g.translate(0, -(e.z || 0));
     else if (!def.fly){ g.fillStyle = 'rgba(0,0,0,0.18)'; ell(g, 2, 3, e.r * 1.05, e.r * 0.8); g.fill(); }
+    /* flattened under a rolling pin: squashed flat, springing back as it wears off */
+    if (e.flatT > 0 && !A){ const k = Math.min(1, e.flatT / 0.2); g.scale(1 + 0.3 * k, 1 - 0.5 * k); }
     /* blown off its feet by a mixer's whirlwind: a gust under it, and it spins in the air */
     const air = e.blowD > 0 ? Math.min(1, e.blowD / 50) : 0;
     if (air > 0){
@@ -17980,6 +18531,7 @@ const Art = (() => {
     chopsticks:['#f4f1ea', '#8fbf5a', '#2a2220', '#f4f1ea'],
     spray:   ['#2a9d8f', '#f278b4', '#5aa6d6', '#f2a03d'],
     rice:    ['#f4f1ea', '#c9d2d6', '#f6e7b0', '#f2b07a'],
+    pin:     ['#c9935a', '#8f9aa0', '#e9cf9a', '#d9a64a'],
     susan:   ['#c99a62', '#d8aa6e', '#8f5c36', '#a8603e'],
   };
   function dominant(up){ let p = -1, m = 2; for (let i = 0; i < 3; i++) if (up[i] > m){ m = up[i]; p = i; } return p; }
@@ -18244,6 +18796,56 @@ const Art = (() => {
   /* the Spray Bottle: a round bottle seen from above with its trigger head on top, pointing +x. What is in it shows
      through the plastic (water, soap, icy mist); the nozzle path grows a brass nozzle, a hose and pressure tank, and a
      power-washer lance. The Car Wash has roller brushes either side. */
+  /* the Rolling Pin, from above: a pastry board with a rolling pin lying across it (handles at -x and +x), a dusting
+     of flour and a dough scraper. Heavy Pin turns the pin to marble, then a cast-iron steamroller on a steel plate,
+     and finally the Flattener with its rivets and hazard stripes; Pastry spreads a sheet of dough under it, then a
+     croissant and a piping bag; Bake Line racks spare pins beside it, then springs, a conveyor belt and gold pins.
+     It rolls forward along the board as it sets a pin down. */
+  function drawPin(g, t, up, time, par){
+    const [a, b, c] = up;
+    const body = bodyColor('pin', up, par), fire = t.fireAnim > 0;
+    const heavy = a >= 3 || par, giant = a >= 5;
+    /* the conveyor belt under it (Conveyor Belt, the Bakery Line, the paragon) */
+    if (c >= 4 || par){
+      rr(g, -21, -6, 42, 12, 4); fillStroke(g, '#3a3f44', '#1d2124', 1.2);
+      g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 1;
+      const off = (time * 14) % 6;
+      for (let x = -19 + off; x < 19; x += 6){ g.beginPath(); g.moveTo(x, -5); g.lineTo(x, 5); g.stroke(); }
+      for (const sx of [-19, 19]){ circle(g, sx, 0, 3.2); fillStroke(g, '#8f9aa0', '#2a2f33', 0.8); }
+    }
+    /* the board */
+    rr(g, -15.5, -13, 31, 26, 4.5); fillStroke(g, heavy ? (giant ? '#5d666b' : '#aeb6ba') : body, heavy ? '#2a2f33' : shade(body, -0.42), 1.5);
+    if (!heavy){ g.strokeStyle = shade(body, -0.18); g.lineWidth = 0.7; for (const y of [-7, -1, 6]){ g.beginPath(); g.moveTo(-13, y); g.quadraticCurveTo(0, y + 1.5, 13, y - 0.6); g.stroke(); } }
+    else { for (const [x, y] of [[-12.5, -10], [12.5, -10], [-12.5, 10], [12.5, 10]]){ circle(g, x, y, 1.1); g.fillStyle = '#e6ecee'; g.fill(); } }
+    if (giant){ g.save(); rr(g, -15.5, 9, 31, 4, 2); g.clip(); for (let x = -18; x < 18; x += 5){ g.fillStyle = (x / 5) % 2 ? '#f2c14e' : '#1d2124'; g.beginPath(); g.moveTo(x, 13); g.lineTo(x + 2.5, 9); g.lineTo(x + 5, 9); g.lineTo(x + 2.5, 13); g.closePath(); g.fill(); } g.restore(); }
+    /* Pastry: a sheet of dough on the board */
+    if (b >= 2 || par){ ell(g, 1, 2, 12, 8.5, 0.15); fillStroke(g, '#f6e6c2', '#d8b77a', 0.9); g.fillStyle = 'rgba(255,255,255,0.5)'; ell(g, -3, -1, 5, 2.2, 0.2); g.fill(); }
+    /* flour dust */
+    if (!lowFx()) for (let i = 0; i < (b >= 1 || par ? 9 : 4); i++){ const an = i * 2.4, d = 4 + (i % 4) * 2.6; circle(g, Math.cos(an) * d - 3, Math.sin(an) * d * 0.7 + 4, 0.9 + (i % 3) * 0.35); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fill(); }
+    /* Bake Line: spare pins racked beside it, then springs */
+    if (c >= 1 || par){
+      const n = Math.min(3, c >= 3 || par ? 3 : c);
+      for (let i = 0; i < n; i++){
+        const y = -15 - i * 3.2, gold = c >= 5 || par;
+        rr(g, -9, y - 1.4, 18, 2.8, 1.4); fillStroke(g, gold ? '#f2c14e' : '#e6c592', gold ? '#8a6a10' : '#9a6534', 0.6);
+      }
+      if (c >= 3 || par) for (const sx of [-12, 12]){ g.strokeStyle = '#c9d2d6'; g.lineWidth = 0.9; g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(sx + (k % 2 ? 1.6 : -1.6), 11 + k * 1.1); g.stroke(); }
+    }
+    /* the pin itself, lying across the board; it rolls forward as it sets a pin down */
+    const roll = fire ? Math.sin((1 - t.fireAnim / 0.3) * Math.PI) * 3 : 0;
+    const look = par ? 'royal' : giant ? 'giant' : heavy ? 'iron' : c >= 5 ? 'gold' : a >= 1 ? 'marble' : b >= 3 ? 'pastry' : 'wood';
+    const big = giant ? 1.3 : heavy ? 1.15 : 1;
+    if (typeof drawPinAt === 'function') drawPinAt(g, roll * 0.3, -1 + roll, Math.PI / 2 + 0.25, (t.id || 0) + roll * 2, big, look, 1, 0);
+    /* Pastry: a croissant and a piping bag */
+    if (b >= 3 || par){
+      g.save(); g.translate(10, 9); g.rotate(-0.4);
+      for (let i = -2; i <= 2; i++){ ell(g, i * 2.4, -Math.abs(i) * 0.6, 2.4 - Math.abs(i) * 0.3, 3.2 - Math.abs(i) * 0.5); fillStroke(g, b >= 5 || par ? '#f2c14e' : '#e0a956', '#8a5a2a', 0.6); }
+      g.restore();
+    }
+    if (b >= 4 || par){ g.save(); g.translate(-11, 9); g.rotate(0.6); g.beginPath(); g.moveTo(-3.5, -4); g.lineTo(3.5, -4); g.lineTo(0.6, 5); g.lineTo(-0.6, 5); g.closePath(); fillStroke(g, '#ffffff', '#9aa6ab', 0.7); g.fillStyle = '#f278b4'; circle(g, 0, 5.6, 1.1); g.fill(); g.restore(); }
+    /* the paragon: a crown on the board */
+    if (par){ g.save(); g.translate(0, -12.5); g.beginPath(); g.moveTo(-5, 2); g.lineTo(-5, -2); g.lineTo(-2.5, 0); g.lineTo(0, -3.5); g.lineTo(2.5, 0); g.lineTo(5, -2); g.lineTo(5, 2); g.closePath(); fillStroke(g, '#f2c14e', '#8a6a10', 0.8); g.restore(); }
+  }
   function drawSpray(g, t, up, time, par){
     const [a, b, c] = up;
     const head = bodyColor('spray', up, par), fire = t.fireAnim > 0;
@@ -20115,7 +20717,7 @@ const Art = (() => {
     }
   }
   const TOWER_DRAW = { knife:drawKnife, toaster:drawToaster, blender:drawBlender, dish:drawDish, grill:drawGrill, fryer:drawFryer, freezer:drawFreezer, micro:drawMicro, siphon:drawSiphon, oven:drawOven, mixer:drawMixer, pasta:drawPasta, espresso:drawEspresso, bread:drawBread, gatling:drawGatling,
-    boat:drawBoat, sub:drawSub, heli:drawHeli, saucer:drawSaucer, mandoline:drawMandoline, caddy:drawCaddy, saucepan:drawSaucepan, bot:drawBot, pets:drawPets, lobster:drawLobster, chess:drawChess, chopsticks:drawChopsticks, susan:drawSusan, spray:drawSpray, rice:drawRice, chef_blaze:drawChef, chef_gelato:drawChef, chef_penny:drawChef, chef_kenji:drawChef, chef_nonna:drawChef, chef_bruno:drawChef };
+    boat:drawBoat, sub:drawSub, heli:drawHeli, saucer:drawSaucer, mandoline:drawMandoline, caddy:drawCaddy, saucepan:drawSaucepan, bot:drawBot, pets:drawPets, lobster:drawLobster, chess:drawChess, chopsticks:drawChopsticks, susan:drawSusan, spray:drawSpray, rice:drawRice, pin:drawPin, chef_blaze:drawChef, chef_gelato:drawChef, chef_penny:drawChef, chef_kenji:drawChef, chef_nonna:drawChef, chef_bruno:drawChef };
   /* Looks that turn to face what they attack, and which way their art faces before it turns (radians). Most point
      along +x; the boxy front-panel appliances face down the screen (+y), toward the viewer, and keep that pose until
      their first shot. Radial and area appliances (blender, freezer, pasta maker, saucer) and support ones don't turn. */
@@ -20235,7 +20837,7 @@ const Art = (() => {
   /* how tall each appliance stands, as a share of its size: a plate is low, a blender jug or a freezer is tall */
   const HEIGHT = { knife:0.78, toaster:0.78, blender:1.0, dish:0.4, grill:0.62, fryer:0.8, freezer:1.06, micro:0.8, siphon:0.8, oven:0.94,
     mixer:0.88, pasta:0.68, gatling:0.72, espresso:0.96, bread:0.84, mandoline:0.46, caddy:0.86, saucepan:0.66, bot:0.9, pets:0.42, lobster:0.92, chess:0.3,
-    chopsticks:0.36, susan:0.25, spray:0.95, rice:0.7 };
+    chopsticks:0.36, susan:0.25, spray:0.95, rice:0.7, pin:0.42 };
   /* how tall an appliance stands, in kitchen pixels */
   function solidDepth(T, t, sc){
     if (!T) return 0;
@@ -20332,6 +20934,7 @@ const Art = (() => {
     chess:   { parts:[{ x:-17, y:-17, w:34, h:34, r:2.5 }], color: () => CH_WOOD },
     spray:   { parts:[{ cx:0, cy:0, rx:12 }], color: () => SKIN && SKIN.body ? null : '#d8ecf5', bands:[0.55] },
     rice:    { parts:[{ cx:0, cy:0, rx:15 }], bands:[0.45] },
+    pin:     { parts:[{ x:-15.5, y:-13, w:31, h:26, r:4.5 }] },
     chopsticks:{ parts:[{ x:-0.6, y:-9, w:7.2, h:18, r:3.4 }], color: (t, P) => { const k = P ? chopStyle(P.up, t.paragon).rest : 'porcelain'; return k === 'porcelain' ? null : REST_COL[k]; } },
     susan:   { parts:[{ cx:0, cy:0, rx:23 }] },
   };
@@ -22688,6 +23291,8 @@ const Art = (() => {
     market: ['#2a9d8f', g => { g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-9, 4); g.lineTo(-4, -1); g.lineTo(0, 1.5); g.lineTo(7, -6); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(9.5, -8.5); g.lineTo(4, -7); g.lineTo(8, -3); g.closePath(); g.fill(); rr(g, -7, 5, 12, 5, 2.5); fillStroke(g, '#f2c14e', '#a57412', 0.8); }],
     flurry: ['#4f8a2e', g => { g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.3; g.lineCap = 'round'; for (const [y, l] of [[-6, 5], [-1.5, 7], [3, 5]]){ g.beginPath(); g.moveTo(-10.5, y); g.lineTo(-10.5 + l, y); g.stroke(); } chopstick(g, -6, -4, 9.5, -0.9, 2.6, STICK_PAL.bamboo); chopstick(g, -5, 2.4, 9.5, 0.5, 2.6, STICK_PAL.bamboo); star(g, 9.5, -6, 3, '#fffbe6'); star(g, 6, 7, 2.2, '#fffbe6'); }],
     fullspin: ['#b8761f', g => { circle(g, 0, 0, 7.6); fillStroke(g, '#d8aa6e', '#ffffff', 1.1); circle(g, 0, 0, 2); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.7; g.lineCap = 'round'; for (const a0 of [0.3, 0.3 + Math.PI]){ g.beginPath(); g.arc(0, 0, 10.2, a0, a0 + 1.9); g.stroke(); const ex = Math.cos(a0 + 1.9) * 10.2, ey = Math.sin(a0 + 1.9) * 10.2, ta = a0 + 1.9 + Math.PI / 2; g.beginPath(); g.moveTo(ex + Math.cos(ta - 2.4) * 3.4, ey + Math.sin(ta - 2.4) * 3.4); g.lineTo(ex, ey); g.lineTo(ex + Math.cos(ta + 2.4) * 3.4, ey + Math.sin(ta + 2.4) * 3.4); g.stroke(); } }],
+    pinfall: ['#a8703a', g => { for (const [x, y, r] of [[-5, -5, -0.5], [1, 1, -0.5], [7, 7, -0.5]]){ g.save(); g.translate(x, y); g.rotate(r); rr(g, -8, -2.6, 16, 5.2, 2.6); fillStroke(g, '#e6c592', '#ffffff', 1); rr(g, -11, -1.3, 3.5, 2.6, 1.2); g.fillStyle = '#7a4a22'; g.fill(); rr(g, 7.5, -1.3, 3.5, 2.6, 1.2); g.fill(); g.restore(); } }],
+    laminate: ['#c98a3a', g => { g.beginPath(); g.moveTo(-10, 6); g.quadraticCurveTo(-2, -2, 10, -6); g.lineTo(10, 2); g.quadraticCurveTo(-1, 6, -10, 12); g.closePath(); fillStroke(g, '#f6e6c2', '#ffffff', 1.1); g.save(); g.translate(-2, -4); g.rotate(-0.35); rr(g, -8, -2.6, 16, 5.2, 2.6); fillStroke(g, '#e6c592', '#ffffff', 1); g.restore(); g.fillStyle = '#ffffff'; for (const [x, y] of [[-5, 7], [1, 4], [6, 1]]){ circle(g, x, y, 0.9); g.fill(); } }],
     valve: ['#8a3a1a', g => { circle(g, 0, 3, 7); fillStroke(g, '#c9d2d6', '#ffffff', 1); circle(g, 0, 3, 2.4); g.fillStyle = '#e2383f'; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.7; g.lineCap = 'round'; for (const x of [-4, 0, 4]){ g.beginPath(); g.moveTo(x, -4); g.bezierCurveTo(x + 2.5, -6, x - 2.5, -8, x, -10.5); g.stroke(); } }],
     mochi: ['#7a5a2a', g => { g.save(); g.rotate(-0.6); rr(g, -1.2, -2, 2.4, 12, 1); fillStroke(g, '#8a5a2a', '#ffffff', 0.7); rr(g, -6, -8, 12, 6.5, 2.4); fillStroke(g, '#c08a4a', '#ffffff', 0.9); g.restore(); ell(g, 3, 7, 7, 3.2); fillStroke(g, '#fffdf2', '#ffffff', 0.8); }],
     serve: ['#b8761f', g => { ell(g, 0, 3, 9, 4); fillStroke(g, '#f4f1ea', '#ffffff', 1); g.beginPath(); g.arc(0, 2, 7, Math.PI, 0); g.closePath(); g.fillStyle = '#fffdf2'; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.lineCap = 'round'; for (const x of [-3, 2]){ g.beginPath(); g.moveTo(x, -3); g.bezierCurveTo(x + 2, -5, x - 2, -7, x, -9.5); g.stroke(); } }],
@@ -22707,7 +23312,7 @@ const Art = (() => {
     bladestorm:'bladestorm', brioche:'brioche', liquefy:'liquefy', meteor:'meteor', rushhour:'rushhour', pyre:'pyre', inferno:'inferno', deepfry:'deepfry', longnight:'longnight', meltdown:'meltdown',
     supernova:'supernova', avalanche:'avalanche', overmix:'overmix', boil:'boil', pastageddon:'geddon', reaper:'reaper', leviathan:'leviathan', finale:'finale', strafe:'strafe', bombers:'bombers', refill:'refill', marketday:'market',
     smokebomb:'smoke', shadowstrike:'shadow', fanhammer:'hammer', highnoon:'noon', transmute:'transmute', elixir:'elixir', overdrive:'overdrive', megabot:'megabot', stampede:'stampede', feast:'feast', tsunami:'tsunami', kraken:'kraken',
-    castle:'castle', charge:'charge', checkmate:'checkmate', zugzwang:'zugzwang', stalemate:'stalemate', flurry:'flurry', fullspin:'fullspin', gravyflood:'gravyflood', grandpinch:'grandpinch', bubblebath:'bubblebath', downpour:'downpour', hydroblast:'hydroblast', valve:'valve', mochi:'mochi', serve:'serve' };
+    pinfall:'pinfall', laminate:'laminate', castle:'castle', charge:'charge', checkmate:'checkmate', zugzwang:'zugzwang', stalemate:'stalemate', flurry:'flurry', fullspin:'fullspin', gravyflood:'gravyflood', grandpinch:'grandpinch', bubblebath:'bubblebath', downpour:'downpour', hydroblast:'hydroblast', valve:'valve', mochi:'mochi', serve:'serve' };
   const CUSTOM_AB_LOOK = { damage:'burst', burn:'flame', freeze:'snow', stun:'stars', slow:'clock', knock:'swirl', weaken:'crack', strip:'sparkle', bombs:'bomb', strike:'target', speed:'bolt', cash:'coin', lives:'heart' };
   /* which picture an ability uses: built-ins by id, custom ones by their first action */
   function abilityLook(ab){
@@ -26001,6 +26606,58 @@ const MODELS3D = (() => {
       plastic(B, '#c08a4a'); B.push().at(-15, -20, 2.5).rotZ(0.6).box(9, 5, 5).pop();
     }
   }
+  /* ---------------- Rolling Pin ----------------
+     A pastry board with a rolling pin lying across it, rolling forward as it sets a pin down. Heavy Pin: marble,
+     then a cast-iron roller on a steel plate, then the Flattener with red handles and rivets. Pastry: a sheet of
+     dough on the board, a croissant, a piping bag. Bake Line: spare pins racked behind it, then a conveyor belt
+     under it, and gold pins. */
+  function pin(B, c){
+    const [a, b, cc] = c.up, par = c.par, heavy = a >= 3 || par, giant = a >= 5;
+    if (cc >= 4 || par){
+      matte(B, '#3a3f44'); B.push().at(0, 0, 0).rbox(44, 13, 2.2, 3, 0.6).pop();
+      steel(B, '#8f9aa0'); for (const x of [-19, 19]) B.push().at(x, -6.5, 1.6).rotX(-Math.PI / 2).cyl(2.2, 2.2, 13, 12).pop();
+    }
+    /* the board */
+    if (heavy) steel(B, giant ? '#5d666b' : '#aeb6ba'); else B.body().shine(0.2).glow(0);
+    B.push().at(0, 0, cc >= 4 || par ? 2.2 : 0).rbox(31, 26, 3, 4.5, 0.8).pop();
+    const z0 = (cc >= 4 || par ? 2.2 : 0) + 3;
+    if (giant){ B.color('#f2c14e').shine(0.3); B.push().at(0, 11.5, z0 - 0.4).box(29, 2, 0.8).pop(); }
+    /* Pastry: a sheet of dough */
+    if (b >= 2 || par){ B.color('#f6e6c2').shine(0.15); B.push().at(1, 2, z0).scale(1, 0.7, 1).cyl(12, 12, 0.9, 26).pop(); }
+    /* Bake Line: spare pins racked behind it */
+    if (cc >= 1 || par){
+      const n = Math.min(3, cc >= 3 || par ? 3 : cc), goldPins = cc >= 5 || par;
+      for (let i = 0; i < n; i++){
+        if (goldPins) gold(B); else plastic(B, '#e6c592');
+        B.push().at(-9, -15 - i * 3.2, 1.4).rotY(Math.PI / 2).cyl(1.4, 1.4, 18, 10).pop();
+      }
+    }
+    /* the pin: it rolls forward along the board as it sets a pin down */
+    const R = giant ? 6.2 : heavy ? 5.6 : 4.8, half = giant ? 13 : 10.5;
+    B.push().at(0, -1, z0 + R).rotZ(-0.25);
+    B.part((time, t) => { const k = t && t.fireAnim > 0 ? Math.sin((1 - t.fireAnim / 0.3) * Math.PI) : 0; return { y: k * 3.2 }; });
+    if (par) B.color('#f6e7c8').shine(0.6);
+    else if (giant) steel(B, '#4a5257');
+    else if (heavy) steel(B, '#5d666b');
+    else if (cc >= 5) gold(B);
+    else if (a >= 1) B.color('#f1f0ec').shine(0.7);
+    else if (b >= 3) plastic(B, '#e9cf9a');
+    else plastic(B, '#e6c592');
+    B.push().at(-half, 0, 0).rotY(Math.PI / 2).cyl(R, R, half * 2, 26).pop();
+    if (giant){ B.color('#c9d2d6').shine(0.8); for (let i = -2; i <= 2; i++) B.push().at(i * half / 2.6, 0, R - 0.2).sphere(0.9, 8, 5).pop(); }
+    if (par) gold(B); else if (giant) plastic(B, '#e2383f'); else if (heavy) matte(B, '#8a5a2a'); else matte(B, '#9a6534');
+    for (const sd of [-1, 1]){ B.push().at(sd * half, 0, 0).rotY(sd * Math.PI / 2).cyl(R * 0.45, R * 0.45, 2, 10).at(0, 0, 1.6).capsule(R * 0.55, 6, 10).pop(); }
+    B.pop();
+    B.endPart();
+    B.pop();
+    /* Pastry: a croissant, then a piping bag */
+    if (b >= 3 || par){
+      if (b >= 5 || par) gold(B); else B.color('#e0a956').shine(0.3);
+      for (let i = -2; i <= 2; i++) B.push().at(10 + i * 2.2, 9 - Math.abs(i) * 0.6, z0 + 1.4).scale(1, 1.3, 0.8).sphere(2.4 - Math.abs(i) * 0.3, 10, 6).pop();
+    }
+    if (b >= 4 || par){ B.color('#ffffff').shine(0.3); B.push().at(-11, 9, z0).rotX(-1.2).cyl(3.2, 0.6, 9, 14).pop(); B.color('#f278b4').shine(0.4); B.push().at(-11, 13, z0 + 1).sphere(1, 8, 5).pop(); }
+    if (par){ gold(B); B.push().at(0, -12.5, z0).cyl(4.5, 5, 3, 5).pop(); }
+  }
   /* the rice cooker's cooking ring on the floor round it, and the pots it keeps warm */
   function riceAfter(g, t, time, sc, up){
     if (t.icon || !t.s || typeof riceCharge !== 'function') return;
@@ -26129,6 +26786,7 @@ const MODELS3D = (() => {
     susan: { build: susan, after: susanAfter },
     spray: { build: spray },
     rice: { build: rice, after: riceAfter },
+    pin: { build: pin },
     chef_blaze: chefDef, chef_gelato: chefDef, chef_penny: chefDef, chef_kenji: chefDef, chef_nonna: chefDef, chef_bruno: chefDef,
   };
   return REG;
@@ -30639,7 +31297,7 @@ function favCards(shop, card){
    Kitchen Siege — the community gallery: browse, get, share, paste a code
    ===================================================================== */
 const GAL_GLYPH = { tower:'🔧', kitchen:'🗺️', body:'🤖', object:'🧩', collection:'📦', mod:'⚙️' };
-const KM_FLOOR = { block:'#c8955c', diner:'#e9e4da', pantry:'#d6b98c', freezer:'#c9d6dd' };
+const KM_FLOOR = { block:'#c8955c', diner:'#e9e4da', pantry:'#d6b98c', freezer:'#c9d6dd', bakery:'#eeeae2' };
 /* a little picture of a kitchen code: its floor, water and trails */
 function kitchenMini(k, w, hgt){
   const c = document.createElement('canvas'); c.width = w; c.height = hgt; c.className = 'gal-mini';
@@ -31861,6 +32519,7 @@ const Sfx = (() => {
     mist:{ m:0.14, f:() => noise(0.12, 0.05, 3200, 0.9, 'highpass') },
     steam:{ m:0.18, f:() => { noise(0.45, 0.12, 2200, 0.7, 'highpass'); tone(R(520, 580), 0.08, 'sine', 0.04, 1.4); } },
     clop:{ m:0.07, f:() => { tone(R(380, 460), 0.05, 'sine', 0.08, 0.55); noise(0.03, 0.06, 1400, 2); } },
+    roll:{ m:0.12, f:() => { noise(0.28, 0.07, 420, 0.6, 'lowpass'); tone(R(105, 135), 0.22, 'triangle', 0.05, 0.75); } },
   };
   function play(name){
     if (!Profile.settings.sound || G.attract) return;
@@ -32177,6 +32836,7 @@ function renderWorld(ctx, k, ox, oy, bg, t, opt){
   for (const c of G.clouds) Art.drawCloud(ctx, c, t);
   if (G.foams && G.foams.length) drawSprayFloor(ctx, t);
   for (const tr of G.traps) Art.drawTrap(ctx, tr, t);
+  if (G.sheets && G.sheets.length) drawPinFloor(ctx, t);
   if (G.ptraps) for (const tr of G.ptraps) Art.drawPowerTrap(ctx, tr, t);
   if (G.paraList && (G.paraList.length || G.bowls.length || G.towers.some(tw => tw.forestR))) Art.drawParaFloor(ctx, t);
   /* a stand mixer's chocolate spikes sit on top of its dough */
@@ -32195,6 +32855,7 @@ function renderWorld(ctx, k, ox, oy, bg, t, opt){
   for (const e of G.enemies) if (e.air && !e.dead){ Art.drawAirShadow(ctx, e); lifted = true; }
   for (const e of G.enemies) if (!e.dead && !e.air && !e.def.fly && !e.big) Art.drawPest(ctx, e, t);
   for (const e of G.enemies) if (!e.dead && !e.air && e.big) Art.drawPest(ctx, e, t);
+  if (G.rolls && G.rolls.length) drawPinRolls(ctx, t);
   for (const e of G.enemies) if (!e.dead && !e.air && e.def.fly) Art.drawPest(ctx, e, t);
   for (const w of G.whirls) Art.drawWhirl(ctx, w, t);
   if (G.storms && G.storms.length) for (const s of G.storms) Art.drawStorm(ctx, s, t);
@@ -33643,6 +34304,9 @@ function abilityDetails(ab, s){
     /* the rice cooker */
     case 'valve': text = 'The pressure valve blows: ' + n(ab.n) + ' steam bursts in ' + sec(Math.round(ab.n * ab.every * 10) / 10) + ', each at ' + n(ab.mul) + '× damage.'; break;
     case 'mochi': text = 'A mallet pounds the whole kitchen: every pest on screen takes ' + n(ab.dmg) + (ab.bonusBig ? ' (' + n(ab.dmg + ab.bonusBig) + ' to vehicles)' : '') + ' and is glued in place for ' + sec(ab.dur) + (ab.big ? ' (vehicles half as long)' : ' (vehicles slowed instead)') + '; bosses are slowed.'; break;
+    /* the rolling pin */
+    case 'pinfall': text = n(ab.n) + ' pins roll down every trail from the exit, one after another, each crushing up to ' + n(ab.pierce) + ' pests (flying ones too) at ' + n(ab.mul) + '× damage.'; break;
+    case 'laminate': text = 'Dough rolls out over every trail for ' + sec(ab.dur) + ': every pest on it is glued in place for ' + sec(ab.glue) + (ab.bigGlue ? ' (vehicles ' + sec(ab.bigGlue) + ')' : ' (not vehicles)') + ', then slowed ' + n(Math.round((1 - ab.slow) * 100)) + '% (vehicles ' + n(Math.round((1 - ab.big) * 100)) + '%), and takes +' + n(ab.vuln) + ' from every hit.'; break;
     case 'serve': text = 'Every pot it can keep warm is cooked at once and served straight out' + (s && s.atk.main && s.atk.main.store ? ' (' + n(s.atk.main.store + 1) + ' bursts)' : '') + '.'; break;
     case 'bubblebath': text = 'The ' + n(ab.n) + ' toughest pests on screen' + (ab.big ? ', vehicles too (not bosses),' : ' (not vehicles or bosses)') + ' are trapped in soap bubbles: floated ' + n(ab.back) + ' px back up the trail (vehicles half as far) and held for ' + sec(ab.hold) + ', then the bubbles pop for ' + n(ab.pop) + (ab.popBig ? ' (' + n(ab.popBig) + ' for vehicles)' : '') + '.'; break;
     case 'downpour': text = 'Rain falls on the whole kitchen for ' + sec(ab.dur) + ': every pest on screen stays wet, and wet pests take double from cold, energy and heat.' + (ab.bolts ? ' Lightning strikes ' + n(ab.bolts) + ' times a second, each bolt hitting a wet pest for ' + n(ab.boltDmg) + ' (' + n(ab.boltDmg + (ab.boltBig || 0)) + ' to vehicles) through any shell.' : ''); break;
@@ -33800,6 +34464,7 @@ function abilityAim(t, ab){
     case 'fullspin': A.towers = ridersOf(t); A.rings.push({ x: t.x, y: t.y, r: t.size * 1.3, soft: true }); A.live = A.towers.length > 0; break;
     case 'valve': case 'serve': { A.rings.push({ x: t.x, y: t.y, r: t.s.range }); A.live = onMap().some(e => !(e.burrowT > 0) && Math.hypot(e.x - t.x, e.y - t.y) <= t.s.range + e.r) || ab.id === 'serve'; break; }
     case 'mochi': A.screen = true; A.live = onMap().length > 0; break;
+    case 'pinfall': case 'laminate': A.trail = true; A.live = onMap().length > 0; break;
     case 'gravyflood': { const R = t.s.range * (ab.rangeMul || 2.5); A.rings.push({ x: t.x, y: t.y, r: R }); A.live = onMap().some(e => !(e.burrowT > 0) && Math.hypot(e.x - t.x, e.y - t.y) <= R + e.r); break; }
     case 'grandpinch': { const on = onMap().filter(e => !e.air); A.marks = toughestN(ab.n || 4, on.filter(e => !e.boss)).concat(on.filter(e => e.boss).slice(0, 2)); A.live = A.marks.length > 0; break; }
     case 'bubblebath': A.marks = toughestN(ab.n || 12, onMap().filter(e => !e.boss && !e.air && (ab.big || !e.big))); A.live = A.marks.length > 0; break;
@@ -34632,6 +35297,7 @@ function atkName(type, id){
   if (type === 'chopsticks' && id === 'main') return 'Pinch';
   if (type === 'spray' && id === 'main') return 'Spray';
   if (type === 'rice' && id === 'main') return 'Steam burst';
+  if (type === 'pin' && id === 'main') return 'Rolling pins';
   if (type === 'rice' && id === 'balls') return 'Rice balls';
   return ATK_LABEL[id] || (/^a\d+$/.test(id) ? 'Attack ' + id.slice(1) : id.charAt(0).toUpperCase() + id.slice(1));
 }
@@ -34716,6 +35382,18 @@ function attackLine(type, id, a){
     if (S) out.push('coats them in rice: ' + Math.round((1 - S.slow) * 100) + '% slower for ' + num1(S.dur) + 's' + (S.glue ? ', small pests glued ' + num1(S.glue) + 's' : '') + (S.vuln ? ', +' + num1(S.vuln) + ' from every hit' : ''));
     if (a.store) out.push('keeps up to ' + a.store + ' pots warm' + (a.timer ? ' (all at once for ×' + a.timer + ' when a vehicle or boss arrives)' : ''));
     return { name: atkName(type, id), text: out.join(' · '), type: a.ignoreImmune ? 'Any type' : TYPE_LABEL[a.type] || 'Heat' };
+  }
+  /* the rolling pin: pins set down ahead of the pests, rolled back down the trail */
+  if (a.kind === 'roll'){
+    const out = [(a.count > 1 ? a.count + ' pins' : 'a pin') + ' ' + rateText(a.rate, 1) + ', each rolling ' + Math.round(a.reach) + ' px back down the trail and crushing up to ' + a.pierce + ' pests for ' + num1(a.dmg) + (a.bonusBig ? ' (+' + num1(a.bonusBig) + ' to vehicles)' : '') + (a.bonusBoss ? ' (+' + num1(a.bonusBoss) + ' to bosses)' : '')];
+    out.push(a.air ? 'bounces over flying pests' : 'misses flying pests');
+    if (a.knock || a.bigKnock) out.push('knocks pests back ' + (a.knock || 0) + (a.bigKnock ? ' (vehicles ' + a.bigKnock + ')' : ''));
+    if (a.strip) out.push('cracks armor');
+    if (a.flat) out.push('flattens small pests for ' + num1(a.flat.small) + 's' + (a.flat.big ? ' (vehicles ' + num1(a.flat.big) + 's)' : ''));
+    const S = a.sheet;
+    if (S) out.push('leaves dough for ' + num1(S.dur) + 's: ' + Math.round((1 - S.slow) * 100) + '% slower' + (S.big < 1 ? ' (vehicles ' + Math.round((1 - S.big) * 100) + '%)' : '') + (S.glue ? ', small pests glued ' + num1(S.glue) + 's' : '') + (S.vuln ? ', +' + num1(S.vuln) + ' from every hit' : ''));
+    if (a.puff) out.push('puffs pastry over up to ' + a.puff.n + ' pests round each crush for ' + num1(a.puff.dmg));
+    return { name: atkName(type, id), text: out.join(' · '), type: a.ignoreImmune ? 'Any type' : TYPE_LABEL[a.type] || 'Normal' };
   }
   if (a.kind === 'bubbles') return { name: 'Bubbles', text: 'blows ' + a.count + ' bubbles ' + rateText(a.rate, 1) + ' that drift back up the trail and pop on the first pest they meet for ' + num1(a.dmg) + (a.bonusBig ? ' (+' + num1(a.bonusBig) + ' to vehicles)' : '') + ', lathering every pest within ' + a.r + ' px', type: 'Soap' };
   /* chopsticks: what they can lift, and where it goes */

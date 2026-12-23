@@ -350,7 +350,7 @@ const G = {
   active:false, paused:false, over:false, won:false, speed:1,
   enemies:[], towers:[], projs:[], lobs:[], puddles:[], clouds:[], fx:[], parts:[], loaves:[], timers:[], tornados:[], whirls:[], traps:[], bosses:[],
   paraList:[], necros:[], bowls:[], iceFloes:false, noKids:false, curAtk:null,
-  storms:[], orbs:[], piles:[], minions:[], noIncome:false,
+  storms:[], orbs:[], piles:[], minions:[], noIncome:false, rolls:[], sheets:[],
   admin:{ infCash:false, god:false, dmgMult:1, debug:false },
 };
 
@@ -606,7 +606,7 @@ function setupGame(mapId, diff, mm, ch, mode, ev){
     paraList:[], necros:[], bowls:[], iceFloes:false, noKids:false, curAtk:null,
     nextId:1, time:0, pathToggle:0, xp:{}, xpGame:{}, xpMult: D.xp * (mm && !ch ? 2 : 1), attract:false,
     stats:{ kills:0, damage:0, earned:0, leaked:0, start }, glob:{ rush:null, boost:null, opening:null, chill:null, night:null, sabotage:null }, usedSecond:false, blitzCd:0,
-    minions:[], tbNext:null, grid:null,
+    minions:[], tbNext:null, grid:null, rolls:[], sheets:[],
     storms:[], orbs:[], piles:[], noIncome:false, pestHP:0, oakAt:null, loadT:0,
     leaps:[], queens:[], board:null,
     globalSlow:1, leakGuard:false, sellBonus:0, lastSnap:null, shake:0, abOrder:[], aimAt:null, hasPointer:false,

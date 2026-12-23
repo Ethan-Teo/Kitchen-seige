@@ -3,7 +3,7 @@
    Kitchen Siege — the community gallery: browse, get, share, paste a code
    ===================================================================== */
 const GAL_GLYPH = { tower:'🔧', kitchen:'🗺️', body:'🤖', object:'🧩', collection:'📦', mod:'⚙️' };
-const KM_FLOOR = { block:'#c8955c', diner:'#e9e4da', pantry:'#d6b98c', freezer:'#c9d6dd' };
+const KM_FLOOR = { block:'#c8955c', diner:'#e9e4da', pantry:'#d6b98c', freezer:'#c9d6dd', bakery:'#eeeae2' };
 /* a little picture of a kitchen code: its floor, water and trails */
 function kitchenMini(k, w, hgt){
   const c = document.createElement('canvas'); c.width = w; c.height = hgt; c.className = 'gal-mini';
