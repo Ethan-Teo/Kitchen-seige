@@ -340,7 +340,7 @@ function continueGame(){
 function enterGame(){
   G.attract = false; G.paused = false;
   UI.sel = null; UI.placing = null; UI.pasting = null; UI.ghost = null; UI.panelKey = '';
-  show('game'); updateClip();
+  show('game'); updateClip(); aiShow();
   $('#auto-start').checked = !!Profile.settings.auto;
   UI.autoArmed = false; UI.autoLeft = null;
   $('#mode-label').textContent = (G.mods ? '⚙ Modded · ' : '') + (G.ev ? eventLabel() : G.ch ? (G.ch.ex ? 'Expedition ' + (G.ch.ex.leg + 1) + '/5 · ' : G.ch.tm ? 'Tasting Menu · ' : 'Daily · ') + G.D.name : G.D.name + (G.M ? ' · ' + G.M.name : '') + (G.mm ? ' · Mastery' : ''));
@@ -2504,6 +2504,7 @@ function modal(o){
   if (o.actions){
     const acts = h('div', { class:'acts' });
     for (const a of o.actions){
+      if (!a) continue;
       acts.append(h('button', { class:'btn ' + (a.kind ? 'btn-' + a.kind : ''), onclick: () => { Sfx.play('click'); if (!a.keep) closeModal(); if (a.onClick) a.onClick(); } }, a.label));
     }
     body.append(acts);
@@ -2541,6 +2542,7 @@ function showDefeat(){
   modal({ title:'The pantry fell', lead:'The pests broke through on round ' + G.round + '. ' + (noRetry ? G.M.name + ' allows no retries: start again from round ' + G.M.start + '.' : 'You can retry from the start of this round with the same kitchen.'),
     content:[statBlock([['Rounds survived', fmt(Math.max(0, G.round - G.stats.start))], ['Pests cooked', fmt(G.stats.kills)], ['Cash earned', money(G.stats.earned)]]), rewardSummary(), xpList()],
     actions:[noRetry ? null : { label:'Retry round ' + G.round, kind:'primary', onClick: () => { retryRound(); enterGame(); } },
+      aiOn() && !Coop.on ? { label:'Ask why', onClick: () => showCoach(showDefeat) } : null,
       { label: G.ch ? 'Restart challenge' : 'Restart game', kind: noRetry ? 'primary' : '', onClick: () => { pickSlot(activeSlot()); startNewGame(G.mapId, G.diff, G.mm, G.ch, G.mode); } },
       { label:'Menu', onClick: () => { G.active = false; show('menu'); } }],
     dismissable:false });
@@ -2553,7 +2555,7 @@ function pauseGame(){
   clock.addEventListener('click', clockTap);
   modal({ title:'Paused', lead: (G.ch ? G.ch.name + ' · ' : '') + MAPS[G.mapId].name + ' · ' + G.D.name + (G.M ? ' · ' + G.M.name : '') + (G.mm ? ' · Mastery Mode' : '') + ' · Round ' + G.round + (G.ch ? '. ' + challengeRulesText(G.ch) : G.M ? '. ' + modeRulesText() + '.' : ''),
     content:[settingsForm(true), G.doughGame || G.chefXpGame ? h('p', { class:'note', text:'This game so far: +' + fmt(G.doughGame || 0) + ' Dough and +' + fmt(G.chefXpGame || 0) + ' chef XP.' }) : null, h('p', { class:'note', text:'Progress saves at the start and end of every round, so leaving mid-round brings you back to the start of it.' })],
-    actions:[{ label:'Resume', kind:'primary', onClick: resume }, { label:'How to play', onClick: () => showHowTo(pauseGame) }, { label:'Game stats', onClick: () => showGameStats(pauseGame) }, { label:'Mods', onClick: showPauseMods }, { label:'Save and exit', onClick: () => { G.paused = false; exitToMenu(); } },
+    actions:[{ label:'Resume', kind:'primary', onClick: resume }, { label:'How to play', onClick: () => showHowTo(pauseGame) }, { label:'Game stats', onClick: () => showGameStats(pauseGame) }, { label:'Mods', onClick: showPauseMods }, aiOn() && !Coop.on ? { label:'Ask the Coach', onClick: () => showCoach(pauseGame) } : null, canSaveFiles() ? { label:'Save a picture', keep:true, onClick: () => savePhoto($('#modal .photo-note') || null) } : null, { label:'Save and exit', onClick: () => { G.paused = false; exitToMenu(); } },
       { label:'Restart', onClick: () => confirmBox('Restart this game?', 'Your towers and progress on this map will be wiped.', 'Restart', () => { pickSlot(activeSlot()); const ch = G.ch && G.ch.ex && exRecord() ? exLeg(exRecord()) : G.ch; startNewGame(G.mapId, G.diff, G.mm, ch, G.mode); }, pauseGame) }],
     onClose: resume, foot: clock });
 }
@@ -2711,6 +2713,13 @@ function showSaveData(){
     out.value = encodeSave();   // the latest progress
     copyText(out.value, out, ok => { status.textContent = ok ? 'Copied. Keep it somewhere safe, then paste it into Import on another device.' : copyHint(); });
   } }, 'Copy save code');
+  const fileBtn = canSaveFiles() ? h('button', { class:'btn btn-small', id:'save-file', onclick: async () => { out.value = encodeSave(); status.textContent = await saveFile('kitchen-siege-save-' + fileStamp() + '.txt', out.value); } }, 'Save to a file') : null;
+  const pick = h('input', { type:'file', id:'save-pick', accept:'.txt,text/plain', 'aria-label':'Open a save file' });
+  pick.addEventListener('change', async () => {
+    const f = pick.files && pick.files[0]; if (!f) return;
+    if (f.size > 2e7){ status.textContent = 'That file is too big to be a save.'; return; }
+    inp.value = (await f.text()).trim(); status.textContent = 'Read ' + f.name + '. Press Load code to use it.';
+  });
   const inp = h('textarea', { 'aria-label':'Paste a save code', id:'save-in', placeholder:'Paste a save code that starts with KS1:' });
   const loadBtn = h('button', { class:'btn btn-small', onclick: () => {
     let data;
@@ -2728,8 +2737,8 @@ function showSaveData(){
     setProfile(fresh); saveProfile(); clearStoredGame(); show('menu');
   }, showSaveData) }, 'Reset all progress');
   modal({ title:'Save data', lead: st, content:[
-    h('div', { class:'form-row' }, h('label', { for:'save-out', text:'Export' }), out, h('div', { class:'acts' }, copyBtn)),
-    h('div', { class:'form-row' }, h('label', { for:'save-in', text:'Import' }), inp, h('div', { class:'acts' }, loadBtn)),
+    h('div', { class:'form-row' }, h('label', { for:'save-out', text:'Export' }), out, h('div', { class:'acts' }, copyBtn, fileBtn)),
+    h('div', { class:'form-row' }, h('label', { for:'save-in', text:'Import' }), inp, h('div', { class:'acts' }, loadBtn, h('label', { class:'btn btn-small file-btn' }, 'Open a file', pick))),
     status, h('div', { class:'acts' }, resetBtn)],
     actions:[{ label:'Done', kind:'primary' }] });
 }
@@ -3472,6 +3481,9 @@ function bindStatic(){
   $('#btn-chefs').addEventListener('click', () => { Sfx.unlock(); show('chefs'); });
   $('#pw-btn').addEventListener('click', ev => { ev.stopPropagation(); togglePowerTray(); });
   $('#btn-data').addEventListener('click', showSaveData);
+  $('#btn-inventor').addEventListener('click', () => { Sfx.unlock(); showInventor(KAI.last); });
+  $('#btn-coach').addEventListener('click', () => showCoach());
+  aiConnect();
   $('#btn-settings').addEventListener('click', showSettings);
   $('#btn-howto').addEventListener('click', () => showHowTo());
   $('#menu-clock').addEventListener('click', clockTap);

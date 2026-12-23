@@ -1770,3 +1770,43 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .gm-order li::before { content: counter(gmo) "."; min-width: 1.4em; font-weight: 700; opacity: .7; }
 .gm-order li span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .gm-order .icon-btn[disabled], .gm-buff .icon-btn[disabled] { opacity: .35; cursor: default; }
+
+/* ---------- Claude in the kitchen: the Inventor and the Coach ---------- */
+.btn-ai{background:linear-gradient(180deg,#f6e3d6,#ecc7ae);border-color:#c98a66;box-shadow:0 4px 0 #b57650;color:#4a2414}
+.btn-small.btn-ai{box-shadow:0 3px 0 #b57650}
+#ai-row{grid-template-columns:minmax(0,1fr)}
+#ai-row[hidden]{display:none}
+#btn-coach{grid-column:1/-1}
+.ai-acts{display:flex;gap:8px}
+.ai-acts .btn{flex:1}
+.ai-acts [hidden]{display:none}
+.modal .ai-idea{width:100%;min-height:76px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--chrome);background:#fff;color:var(--ink);resize:vertical}
+.ai-ideas{display:flex;flex-wrap:wrap;gap:8px}
+.ai-ideas .btn{font-size:13px;text-transform:none;letter-spacing:0}
+.ai-card{display:flex;flex-direction:column;gap:14px}
+.ai-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.ai-top h3{font-size:26px;line-height:1.05;margin:0 0 4px}
+.ai-top p{margin:0 0 6px;font-size:14px;line-height:1.4}
+.ai-top .ai-pitch{font-size:16px;color:var(--ink-2)}
+.ai-pic{display:grid;place-items:center;width:124px;height:124px;border-radius:18px;background:var(--enamel-2);border:2px solid var(--enamel-3)}
+.ai-pic canvas{width:112px;height:112px}
+.ai-buy{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}
+.ai-buy .price{font-family:var(--font-ui);font-weight:700;font-size:20px;background:var(--butter);padding:5px 12px;border-radius:9px}
+.ai-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ai-path{border-radius:14px;padding:10px;background:color-mix(in srgb,var(--pc) 9%,#fff);border:2px solid color-mix(in srgb,var(--pc) 34%,var(--enamel-3))}
+.ai-path h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-family:var(--font-ui);font-size:17px}
+.ai-path h4 canvas{width:40px;height:40px}
+.ai-path ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.ai-path small{display:block;font-size:12.5px;line-height:1.3;color:var(--ink-2)}
+.coach-log{display:flex;flex-direction:column;gap:8px}
+.coach-log p{margin:0;padding:10px 13px;border-radius:14px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45}
+.coach-me{align-self:flex-end;background:var(--ink);color:#fff}
+.coach-says{align-self:flex-start;background:#f8e9de;color:#3b2015}
+.coach-says.bad{background:var(--enamel-2);color:var(--ink-2)}
+.coach-ask{display:flex;gap:8px;align-items:center}
+.coach-ask input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--chrome);background:#fff;color:var(--ink)}
+.file-btn{position:relative;cursor:pointer}
+.file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.file-btn:focus-within{outline:2px solid var(--cherry);outline-offset:2px}
+@media (max-width:700px){.ai-paths{grid-template-columns:minmax(0,1fr)}.ai-top{grid-template-columns:minmax(0,1fr)}}
+#ai-status:empty{display:none}
