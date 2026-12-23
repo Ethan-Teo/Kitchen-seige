@@ -587,6 +587,12 @@ const ACHIEVEMENTS = [
   { id:'lvl10',     name:'Chef Level 10',     desc:'Reach chef level 10.',                         dough:100,  prog: () => [chefLevel(Profile.chef.xp).level, 10] },
   { id:'lvl25',     name:'Chef Level 25',     desc:'Reach chef level 25.',                         dough:300,  prog: () => [chefLevel(Profile.chef.xp).level, 25] },
   { id:'lvl50',     name:'Chef Level 50',     desc:'Reach chef level 50.',                         dough:800,  prog: () => [chefLevel(Profile.chef.xp).level, 50] },
+  /* the bakery */
+  { id:'flat1k',    name:'Flat Out',          desc:'Flatten 1,000 pests with Rolling Pins.',       dough:100,  prog: S => [S.flattened || 0, 1000] },
+  { id:'flat25k',   name:'Steamrollered',     desc:'Flatten 25,000 pests with Rolling Pins.',      dough:400,  prog: S => [S.flattened || 0, 25000] },
+  { id:'bakery',    name:'Fresh Out of the Oven', desc:'Earn a medal on both bakery kitchens.',    dough:250,  prog: () => [['bakery', 'wedding'].filter(m => MAPS[m] && Profile.medals[m] && Object.values(Profile.medals[m]).some(Boolean)).length, 2] },
+  { id:'quest1',    name:'Odd Job',           desc:'Finish a daily quest.',                        dough:50,   prog: S => [S.quests || 0, 1] },
+  { id:'quest30',   name:'Daily Grind',       desc:'Finish 30 daily quests.',                      dough:400,  prog: S => [S.quests || 0, 30] },
 ];
 function achProgress(A){ const [cur, goal] = A.prog(Profile.stats); return { cur: Math.min(cur || 0, goal), goal, done: !!Profile.ach[A.id] }; }
 /* unlocks anything newly earned; quiet skips the announcements (used when loading old saves) */
@@ -603,6 +609,7 @@ function checkAchievements(quiet){
   }
   for (const A of got){ addDough(A.dough); if (!quiet) Hooks.achievement(A); }
   if (got.length) saveProfile();
+  if (typeof checkQuests === 'function') checkQuests(quiet);
   return got;
 }
 
@@ -623,5 +630,6 @@ function mergeMeta(out, p){
   const d = p.daily && typeof p.daily === 'object' ? p.daily : {};
   out.daily = { last: typeof d.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(d.last) ? d.last : '', streak: num(d.streak), best: num(d.best), ch: {} };
   if (d.ch && typeof d.ch === 'object') for (const k of Object.keys(d.ch).filter(k => /^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-120)) out.daily.ch[k] = 1;
+  out.quests = typeof cleanQuests === 'function' ? cleanQuests(p.quests) : null;
   return out;
 }

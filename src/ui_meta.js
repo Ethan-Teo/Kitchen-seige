@@ -101,10 +101,30 @@ function showDaily(){
   modal({ title:'Daily specials', cls:'daily',
     content:[
       h('section', { class:'dly-sec' }, h('div', { class:'dly-h' }, h('h3', { text:'Daily chest' }), h('span', { class:'dly-streak', text: st.streak > 1 || !st.ready ? 'Streak ' + st.streak : '' })), track, h('p', { class:'dly-note', text: streakTxt }), chestBtn),
+      questSection(),
       h('section', { class:'dly-sec' }, h('div', { class:'dly-h' }, h('h3', { text:'Today’s challenge' }), h('span', { class:'dly-streak', text:'New one in ' + untilMidnight() })), card,
         h('p', { class:'note', text: slotStartNote() })),
     ],
     actions:[{ label:'Close' }, { label: done ? 'Play again' : 'Play challenge', kind:'primary', onClick: () => startChallenge(ch) }] });
+}
+/* today's three quests: what each asks, how far along it is, what it pays; one can be swapped */
+function questSection(){
+  checkQuests(true);
+  const Q = questState(), all = Q.done.every(Boolean);
+  const rows = Q.ids.map((id, i) => {
+    const q = QUEST_BY_ID[id], cur = questProgress(q, Q), done = !!Q.done[i];
+    return h('li', { class:'qst' + (done ? ' done' : '') },
+      h('span', { class:'qst-tick', 'aria-hidden':'true', text: done ? '✓' : String(i + 1) }),
+      h('span', { class:'qst-body' }, h('b', { text: q.text }),
+        h('span', { class:'qst-bar', role:'progressbar', 'aria-valuemin':'0', 'aria-valuemax': String(q.goal), 'aria-valuenow': String(cur), 'aria-label': q.text }, h('i', { style: 'width:' + Math.round(cur / q.goal * 100) + '%' })),
+        h('small', { text: done ? 'Done, Dough paid' : fmt(cur) + ' of ' + fmt(q.goal) })),
+      h('span', { class:'qst-pay' }, doughEl(q.dough, 'sm'),
+        !done && !Q.swapped ? h('button', { class:'btn btn-small qst-swap', title:'Swap this quest for another (once a day)', onclick: () => { if (swapQuest(i)){ Sfx.play('click'); showDaily(); } else Sfx.play('error'); } }, 'Swap') : null));
+  });
+  return h('section', { class:'dly-sec' },
+    h('div', { class:'dly-h' }, h('h3', { text:'Today’s quests' }), h('span', { class:'dly-streak', text: Q.done.filter(Boolean).length + ' of 3 · new ones in ' + untilMidnight() })),
+    h('ul', { class:'qst-list' }, rows),
+    h('p', { class:'dly-note', text: all ? 'All three done today: the bonus Dough and ' + CRATES[QUEST_BONUS.crate].name + ' are yours.' : 'Every game that keeps records counts. Finish all three for +' + QUEST_BONUS.dough + ' Dough and a ' + CRATES[QUEST_BONUS.crate].name + '.' + (Q.swapped ? '' : ' You can swap one quest a day.') }));
 }
 function challengeRulesText(ch){ return ch.rules.map(r => CH_RULES[r].name + ': ' + CH_RULES[r].desc).join(' '); }
 function startChallenge(ch){
@@ -414,6 +434,7 @@ function wireMetaHooks(){
     refreshChefBar();
   };
   Hooks.achievement = A => { if (G.attract) return; notify('Achievement: ' + A.name + '! +' + A.dough + ' Dough', 'gold'); Sfx.play('rank'); };
+  Hooks.quest = q => { if (G.attract) return; notify(q.bonus ? 'All three quests done! +' + q.dough + ' Dough and a ' + CRATES[QUEST_BONUS.crate].name : 'Quest done: ' + q.text + '! +' + q.dough + ' Dough', 'gold'); Sfx.play('rank'); };
   Hooks.dough = () => {
     if (UI.screen === 'menu'){ clearTimeout(UI.doughT); UI.doughT = setTimeout(refreshChefBar, 60); }
     if (UI.screen === 'shop'){ const d = $('#shop-dough'); if (d) d.replaceChildren(doughEl(Profile.dough)); }
@@ -444,7 +465,7 @@ function metaBoot(){
   const old = checkAchievements(true);
   /* only players who were here before this update get the tour; new players find it all on the menu */
   const returning = (Profile.stats.games || 0) > 0 || Object.keys(Profile.mastery).length > 0;
-  if (!(Profile.news >= NEWS) && returning && UI.screen === 'menu' && !UI.modalOpen) setTimeout(() => Profile.news >= GAMBIT_NEWS ? showChessNews('The Chess Set, reworked', NEWS) : Profile.news >= RICE_NEWS ? showRiceNews() : Profile.news >= BIG_NEWS ? showSprayNews() : Profile.news >= UTENSIL_NEWS ? showBigNews() : Profile.news >= CHESS_NEWS ? showUtensilNews() : Profile.news >= MIXER_NEWS ? showChessNews() : Profile.news >= APPLIANCE_NEWS ? showMixerNews() : Profile.news >= 5 ? showApplianceNews(Profile.news) : Profile.news === 4 ? showParagonNews() : Profile.news === 3 ? showRework() : Profile.news === 2 ? showNewChefs(joined) : Profile.news === 1 ? showChefNews(joined) : showWhatsNew(old, retro, joined), 400);
+  if (!(Profile.news >= NEWS) && returning && UI.screen === 'menu' && !UI.modalOpen) setTimeout(() => Profile.news >= BAKERY_NEWS ? showBakeryNews() : Profile.news >= GAMBIT_NEWS ? showChessNews('The Chess Set, reworked', BAKERY_NEWS) : Profile.news >= RICE_NEWS ? showRiceNews() : Profile.news >= BIG_NEWS ? showSprayNews() : Profile.news >= UTENSIL_NEWS ? showBigNews() : Profile.news >= CHESS_NEWS ? showUtensilNews() : Profile.news >= MIXER_NEWS ? showChessNews() : Profile.news >= APPLIANCE_NEWS ? showMixerNews() : Profile.news >= 5 ? showApplianceNews(Profile.news) : Profile.news === 4 ? showParagonNews() : Profile.news === 3 ? showRework() : Profile.news === 2 ? showNewChefs(joined) : Profile.news === 1 ? showChefNews(joined) : showWhatsNew(old, retro, joined), 400);
   refreshMenuDots();
 }
 /* the news a player has seen: 1 the progression tour, 2 the head chefs, 3 the second three chefs, 4 the appliance rework, 5 paragon systems,
@@ -457,7 +478,8 @@ const UTENSIL_NEWS = CHESS_NEWS + 1;
 const BIG_NEWS = UTENSIL_NEWS + 1;
 const RICE_NEWS = BIG_NEWS + 1;
 const GAMBIT_NEWS = RICE_NEWS + 1;
-const NEWS = GAMBIT_NEWS + 1;
+const BAKERY_NEWS = GAMBIT_NEWS + 1;
+const NEWS = BAKERY_NEWS + 1;
 /* players who have seen everything else hear about the modes, kitchens and events */
 function showBigNews(){
   if (UI.modalOpen || UI.screen !== 'menu') return;
@@ -505,6 +527,24 @@ function showRiceNews(){
       li('Keep Warm.', 'With nobody near, it keeps finished pots warm and lets them all out when pests arrive. It warms the appliances around it so they attack faster, and its timer saves every pot for a vehicle or boss.'),
       li('The Thousand-Bowl Banquet.', 'Its paragon cooks in moments, and every twelve bowls it serves bring out a Feast across the whole kitchen.'))],
     actions:[{ label:'Got it', kind:'primary' }] });
+}
+/* players who have seen everything else hear about the bakery: the Rolling Pin, two kitchens and daily quests */
+function showBakeryNews(){
+  if (UI.modalOpen || UI.screen !== 'menu' || !TOWERS.pin) return;
+  Profile.news = NEWS; saveProfile();
+  const li = (b, t) => h('li', {}, h('b', { text: b }), ' ' + t);
+  const T = TOWERS.pin, P = T.paths;
+  const cards = [[[0, 0, 0], T.name, money(T.cost) + ' · key ' + T.hot], [[5, 0, 0], P[0].ups[4].name, P[0].name], [[0, 5, 0], P[1].ups[4].name, P[1].name], [[0, 0, 5], P[2].ups[4].name, P[2].name]];
+  const row = h('div', { class:'news-chefs' }, cards.map(([up, b, sp]) => h('div', { class:'news-chef' }, iconCanvas(Art.towerIcon('pin', 96, up)), h('b', { text: b }), h('span', { text: sp }))),
+    h('div', { class:'news-chef' }, iconCanvas(Art.towerIcon('pin', 96, [5, 5, 5], true)), h('b', { text: T.paragon.name }), h('span', { text: 'Paragon' })));
+  const maps = h('div', { class:'news-chefs' }, ['bakery', 'wedding'].filter(id => MAPS[id]).map(id => { thumbOf(id); return h('div', { class:'news-chef' }, iconCanvas(thumbs[id]), h('b', { text: MAPS[id].name }), h('span', { text: MAPS[id].level })); }));
+  modal({ title:'The bakery is open', lead:'A new appliance, two new kitchens on a marble bakery counter, and three quests to finish every day.', cls:'chef-news',
+    content:[row, h('ul', { class:'news' },
+      li('The Rolling Pin.', 'It sets a pin down on the trail just ahead of the pests and rolls it back toward the entrance, flattening every pest in the way. Make it heavier, up to the cast-iron Flattener; roll out dough that slows and glues pests, with puff pastry and Lamination over every trail; or run a Bakery Line of eight pins at a time and Pinfall down every trail. Its paragon, the Grand Pâtisserie, bakes a Grand Loaf every 150 pests it crushes.'),
+      li('Two bakery kitchens.', 'Bakery Counter, a long parchment trail for beginners, and Wedding Cake, two short expert trails round a towering cake. The Kitchen Editor has the marble floor and the cakes, cupcakes and macarons too.'),
+      li('Daily quests.', 'Three new quests every day under Daily: cook pests, win on Hard, flatten pests with rolling pins and more. Each pays Dough as soon as it is done, all three pay a Chef Crate, and you can swap one a day.')),
+      maps],
+    actions:[{ label:'Got it' }, { label:'See today’s quests', kind:'primary', onClick: showDaily }] });
 }
 /* players who have seen everything else meet the Chopsticks and the Lazy Susan */
 function showUtensilNews(){

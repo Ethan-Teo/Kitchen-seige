@@ -7,7 +7,7 @@ const TAU = Math.PI * 2;
 const Hooks = {
   toast(){}, sfx(){}, roundEnd(){}, roundStart(){}, gameOver(){}, victory(){}, rankUp(){}, newPest(){},
   boss(){}, towersChanged(){}, flash(){}, abilityUsed(){}, saved(){}, cloud(){},
-  levelUp(){}, achievement(){}, dough(){}, golden(){}, heroLevel(){}, heroUnlock(){}, eventCleared(){}
+  levelUp(){}, achievement(){}, dough(){}, golden(){}, heroLevel(){}, heroUnlock(){}, eventCleared(){}, quest(){}
 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -786,6 +786,7 @@ function placeTower(type, x, y){
   G.towers.push(t);
   refreshTowers();
   if (t.hero && !noRecords()){ Profile.stats.heroHires = (Profile.stats.heroHires || 0) + 1; checkAchievements(); }
+  if (!noRecords()) Profile.stats.placed = (Profile.stats.placed || 0) + 1;
   Hooks.sfx('place');
   if (G.vis) for (let i = 0; i < 10; i++) part(x + rand(-14, 14), y + rand(-14, 14), rand(-40, 40), rand(-60, -10), 0.5, '#fff8e8', 3, 'dust');
   return t;
@@ -815,6 +816,7 @@ function upgradeTower(t, p){
   t.up[p]++;
   refreshTowers();
   Hooks.sfx(t.up[p] === 5 ? 'tier5' : 'upgrade');
+  if (!noRecords()) Profile.stats.upgrades = (Profile.stats.upgrades || 0) + 1;
   if (t.up[p] === 5 && !noRecords()){ Profile.stats.t5 = (Profile.stats.t5 || 0) + 1; checkAchievements(); }
   if (G.vis){
     const c = PATH_COLORS[p];
@@ -2267,6 +2269,7 @@ function endRound(){
   if (!(G.M && G.M.sandbox)){
     Profile.stats.rounds++;
     Profile.stats.best[G.mapId] = Math.max(Profile.stats.best[G.mapId] || 0, n);
+    if (G.map && G.map.theme === 'bakery' && !G.attract) Profile.stats.bakeryRounds = (Profile.stats.bakeryRounds || 0) + 1;
   }
   const evGot = evRoundCleared(n);
   if (evGot) Hooks.eventCleared(evGot);
@@ -2311,6 +2314,12 @@ function victory(){
     if (G.mm){ freshMM = !m.mastery; m.mastery = 1; }
   }
   Profile.stats.wins++;
+  if (!noRecords()){
+    const S = Profile.stats, kinds = new Set(G.towers.filter(t => !TOWERS[t.type].hero).map(t => t.type)).size;
+    if (G.diff === 'hard' || G.diff === 'michelin') S.winsHard = (S.winsHard || 0) + 1;
+    if (G.mode && G.mode !== 'standard' && G.mode !== 'sandbox') S.winsMode = (S.winsMode || 0) + 1;
+    if (kinds > 0 && kinds <= 3) S.winsFew = (S.winsFew || 0) + 1;
+  }
   const reward = metaVictory(fresh, freshMM);
   saveProfile();
   storeGame(serializeGame());

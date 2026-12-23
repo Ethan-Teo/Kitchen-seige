@@ -7,9 +7,10 @@ A kitchen tower defense: pests march along the trails of a kitchen and your appl
 The whole game is that one file. It needs no server and saves to your browser.
 
 ## What's in it
-- 30 appliances with three upgrade paths each and a paragon, plus head chefs
+- 31 appliances with three upgrade paths each and a paragon, plus head chefs; the newest, the Rolling Pin, rolls pins down the trail into the pests
 - Shots that streak, glow and burst where they land (gold from tier 5, rainbow from a paragon), upgrade paths shown as cards with a ladder of tiers, and a beam of light for every upgrade
-- Game modes on every difficulty, weekly events, Boss Battles, the Tasting Menu, Expeditions (five kitchens in a row), daily challenges and a Sandbox
+- 14 kitchens, from the Butcher Block to the bakery's Wedding Cake
+- Game modes on every difficulty, weekly events, Boss Battles, the Tasting Menu, Expeditions (five kitchens in a row), daily challenges, three daily quests and a Sandbox
 - A tower builder: design attacks, abilities and upgrade paths, draw your own projectiles and model your own 3D appliance bodies
 - Co-op for two players: each with their own cash and appliances, sharing the lives
 - A Kitchen Editor for kitchens of your own, a Mod Maker to change the game's rules, and a community Gallery to share what you make
@@ -41,6 +42,6 @@ The source is in `src/`. `python3 build.py` puts every script and the stylesheet
 
 Tests:
 - `node test/<name>.js` runs a game test (no browser needed), for example `node test/rounds.js`.
-- `python3 test/<name>.py` runs a browser test with Playwright and Chromium: `browser`, `flows`, `new_towers`, `utensils_ui`, `spray_ui`, `models3d`, `kitchens_ui`, `expeditions_ui`, `polish_ui`, `gallery_ui`, `coop_ui`, `rice_ui`, `gamemods_ui`, `chess_ui`, `shots_ui`.
+- `python3 test/<name>.py` runs a browser test with Playwright and Chromium: `browser`, `flows`, `new_towers`, `utensils_ui`, `spray_ui`, `models3d`, `kitchens_ui`, `expeditions_ui`, `polish_ui`, `gallery_ui`, `coop_ui`, `rice_ui`, `gamemods_ui`, `chess_ui`, `shots_ui`, `bakery_ui`.
 
 GitHub Actions runs the game tests on every push (`.github/workflows/tests.yml`).

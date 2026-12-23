@@ -2983,7 +2983,7 @@ function attackLine(type, id, a){
   }
   /* the rolling pin: pins set down ahead of the pests, rolled back down the trail */
   if (a.kind === 'roll'){
-    const out = [(a.count > 1 ? a.count + ' pins' : 'a pin') + ' ' + rateText(a.rate, 1) + ', each rolling ' + Math.round(a.reach) + ' px back down the trail and crushing up to ' + a.pierce + ' pests for ' + num1(a.dmg) + (a.bonusBig ? ' (+' + num1(a.bonusBig) + ' to vehicles)' : '') + (a.bonusBoss ? ' (+' + num1(a.bonusBoss) + ' to bosses)' : '')];
+    const out = [(a.count > 1 ? a.count + ' pins at a time, ' : 'a pin ') + rateText(a.rate, 1) + ', each rolling ' + Math.round(a.reach) + ' px back down the trail and crushing up to ' + a.pierce + ' pests for ' + num1(a.dmg) + (a.bonusBig ? ' (+' + num1(a.bonusBig) + ' to vehicles)' : '') + (a.bonusBoss ? ' (+' + num1(a.bonusBoss) + ' to bosses)' : '')];
     out.push(a.air ? 'bounces over flying pests' : 'misses flying pests');
     if (a.knock || a.bigKnock) out.push('knocks pests back ' + (a.knock || 0) + (a.bigKnock ? ' (vehicles ' + a.bigKnock + ')' : ''));
     if (a.strip) out.push('cracks armor');

@@ -111,6 +111,8 @@ function coopFrame(cap){
   let p = '';
   const shots = G.projs.length > 80 ? G.projs.slice(-80) : G.projs;
   for (const s of shots) p += B36(s.x + 60) + B36(s.y + 60);
+  /* rolling pins show up for the guest as shots too */
+  if (G.rolls) for (const r of G.rolls.slice(-30)) if (!r.done) p += B36(r.x + 60) + B36(r.y + 60);
   return { k:'e', r: G.round, ra: G.roundActive ? 1 : 0, l: Math.max(0, Math.round(G.lives)), c: [Math.floor(G.cash), Math.floor(Coop.wallet[1])], sp: G.speed, ov: G.over ? 1 : 0, w: G.won ? 1 : 0, win: G.win, tv: Coop.tv, ack: Coop.ack, e, p, n: Coop.names[0], fp: G.freeplay ? 1 : 0 };
 }
 /* the appliances, split into parts that each fit the room's message size */

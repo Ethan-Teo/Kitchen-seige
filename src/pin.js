@@ -104,6 +104,7 @@ function pinCrush(r, e){
   }
   if (a.puff) pinPuff(r, e);
   if (r.tw && r.tw.sys && r.tw.sys.crushed != null && !r.loaf) r.tw.sys.crushed++;
+  if (!G.attract && !noRecords()) Profile.stats.flattened = (Profile.stats.flattened || 0) + 1;
   if (G.vis && !lowFx()){
     for (let i = 0; i < 3; i++){ const an = r.ang + rand(-1.2, 1.2), v = rand(30, 90); part(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.35, i % 2 ? '#fff8ea' : '#ead2a0', 2.6, 'dust'); }
   }

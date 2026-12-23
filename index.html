@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kitchen Siege</title>
+<meta name="claude:search" content="Kitchen Siege is a kitchen-themed tower defense game: pests march along trails across a kitchen and you place and upgrade appliances, from knife blocks and toasters to a rolling pin, to cook them before they reach the pantry. It has illustrated 2D and 3D kitchens, head chefs, paragons, game modes, daily quests and challenges, co-op and a level editor. Similar to Bloons TD.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Shrikhand&display=swap">
@@ -1095,6 +1096,19 @@ textarea.codebox[readonly]:focus{background:#fff}
 .dly-ic{width:24px;height:24px}
 .dly-insta{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-family:var(--font-ui);font-weight:800;color:#fff;background:var(--rc);font-size:13px}
 .dly-note{font-size:13px;color:var(--ink-2);margin:0}
+/* today's quests */
+.qst-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.qst{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#fff;border:2px solid var(--enamel-3)}
+.qst-tick{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-family:var(--font-ui);font-weight:700;font-size:14px;background:var(--enamel-3);color:var(--ink-2)}
+.qst.done{border-color:#9fd8a8;background:#f2fbf3}
+.qst.done .qst-tick{background:#2a9d8f;color:#fff}
+.qst-body{min-width:0;display:flex;flex-direction:column;gap:3px}
+.qst-body b{font-size:14px;line-height:1.2}
+.qst-body small{font-size:12px;color:var(--ink-2)}
+.qst-bar{display:block;height:7px;border-radius:4px;background:var(--enamel-3);overflow:hidden}
+.qst-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#f2a03d);border-radius:4px}
+.qst.done .qst-bar i{background:linear-gradient(90deg,#7ee07a,#2a9d8f)}
+.qst-pay{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .dly-sec > .btn{align-self:flex-start}
 .dly-ch{display:flex;flex-direction:column;gap:9px;background:#fff;border-radius:14px;padding:10px;border:2px solid var(--enamel-3)}
 .dly-ch.done{border-color:var(--mint)}
@@ -3763,7 +3777,7 @@ const TAU = Math.PI * 2;
 const Hooks = {
   toast(){}, sfx(){}, roundEnd(){}, roundStart(){}, gameOver(){}, victory(){}, rankUp(){}, newPest(){},
   boss(){}, towersChanged(){}, flash(){}, abilityUsed(){}, saved(){}, cloud(){},
-  levelUp(){}, achievement(){}, dough(){}, golden(){}, heroLevel(){}, heroUnlock(){}, eventCleared(){}
+  levelUp(){}, achievement(){}, dough(){}, golden(){}, heroLevel(){}, heroUnlock(){}, eventCleared(){}, quest(){}
 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -4542,6 +4556,7 @@ function placeTower(type, x, y){
   G.towers.push(t);
   refreshTowers();
   if (t.hero && !noRecords()){ Profile.stats.heroHires = (Profile.stats.heroHires || 0) + 1; checkAchievements(); }
+  if (!noRecords()) Profile.stats.placed = (Profile.stats.placed || 0) + 1;
   Hooks.sfx('place');
   if (G.vis) for (let i = 0; i < 10; i++) part(x + rand(-14, 14), y + rand(-14, 14), rand(-40, 40), rand(-60, -10), 0.5, '#fff8e8', 3, 'dust');
   return t;
@@ -4571,6 +4586,7 @@ function upgradeTower(t, p){
   t.up[p]++;
   refreshTowers();
   Hooks.sfx(t.up[p] === 5 ? 'tier5' : 'upgrade');
+  if (!noRecords()) Profile.stats.upgrades = (Profile.stats.upgrades || 0) + 1;
   if (t.up[p] === 5 && !noRecords()){ Profile.stats.t5 = (Profile.stats.t5 || 0) + 1; checkAchievements(); }
   if (G.vis){
     const c = PATH_COLORS[p];
@@ -6023,6 +6039,7 @@ function endRound(){
   if (!(G.M && G.M.sandbox)){
     Profile.stats.rounds++;
     Profile.stats.best[G.mapId] = Math.max(Profile.stats.best[G.mapId] || 0, n);
+    if (G.map && G.map.theme === 'bakery' && !G.attract) Profile.stats.bakeryRounds = (Profile.stats.bakeryRounds || 0) + 1;
   }
   const evGot = evRoundCleared(n);
   if (evGot) Hooks.eventCleared(evGot);
@@ -6067,6 +6084,12 @@ function victory(){
     if (G.mm){ freshMM = !m.mastery; m.mastery = 1; }
   }
   Profile.stats.wins++;
+  if (!noRecords()){
+    const S = Profile.stats, kinds = new Set(G.towers.filter(t => !TOWERS[t.type].hero).map(t => t.type)).size;
+    if (G.diff === 'hard' || G.diff === 'michelin') S.winsHard = (S.winsHard || 0) + 1;
+    if (G.mode && G.mode !== 'standard' && G.mode !== 'sandbox') S.winsMode = (S.winsMode || 0) + 1;
+    if (kinds > 0 && kinds <= 3) S.winsFew = (S.winsFew || 0) + 1;
+  }
   const reward = metaVictory(fresh, freshMM);
   saveProfile();
   storeGame(serializeGame());
@@ -11174,6 +11197,7 @@ function pinCrush(r, e){
   }
   if (a.puff) pinPuff(r, e);
   if (r.tw && r.tw.sys && r.tw.sys.crushed != null && !r.loaf) r.tw.sys.crushed++;
+  if (!G.attract && !noRecords()) Profile.stats.flattened = (Profile.stats.flattened || 0) + 1;
   if (G.vis && !lowFx()){
     for (let i = 0; i < 3; i++){ const an = r.ang + rand(-1.2, 1.2), v = rand(30, 90); part(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.35, i % 2 ? '#fff8ea' : '#ead2a0', 2.6, 'dust'); }
   }
@@ -14893,6 +14917,12 @@ const ACHIEVEMENTS = [
   { id:'lvl10',     name:'Chef Level 10',     desc:'Reach chef level 10.',                         dough:100,  prog: () => [chefLevel(Profile.chef.xp).level, 10] },
   { id:'lvl25',     name:'Chef Level 25',     desc:'Reach chef level 25.',                         dough:300,  prog: () => [chefLevel(Profile.chef.xp).level, 25] },
   { id:'lvl50',     name:'Chef Level 50',     desc:'Reach chef level 50.',                         dough:800,  prog: () => [chefLevel(Profile.chef.xp).level, 50] },
+  /* the bakery */
+  { id:'flat1k',    name:'Flat Out',          desc:'Flatten 1,000 pests with Rolling Pins.',       dough:100,  prog: S => [S.flattened || 0, 1000] },
+  { id:'flat25k',   name:'Steamrollered',     desc:'Flatten 25,000 pests with Rolling Pins.',      dough:400,  prog: S => [S.flattened || 0, 25000] },
+  { id:'bakery',    name:'Fresh Out of the Oven', desc:'Earn a medal on both bakery kitchens.',    dough:250,  prog: () => [['bakery', 'wedding'].filter(m => MAPS[m] && Profile.medals[m] && Object.values(Profile.medals[m]).some(Boolean)).length, 2] },
+  { id:'quest1',    name:'Odd Job',           desc:'Finish a daily quest.',                        dough:50,   prog: S => [S.quests || 0, 1] },
+  { id:'quest30',   name:'Daily Grind',       desc:'Finish 30 daily quests.',                      dough:400,  prog: S => [S.quests || 0, 30] },
 ];
 function achProgress(A){ const [cur, goal] = A.prog(Profile.stats); return { cur: Math.min(cur || 0, goal), goal, done: !!Profile.ach[A.id] }; }
 /* unlocks anything newly earned; quiet skips the announcements (used when loading old saves) */
@@ -14909,6 +14939,7 @@ function checkAchievements(quiet){
   }
   for (const A of got){ addDough(A.dough); if (!quiet) Hooks.achievement(A); }
   if (got.length) saveProfile();
+  if (typeof checkQuests === 'function') checkQuests(quiet);
   return got;
 }
 
@@ -14929,7 +14960,101 @@ function mergeMeta(out, p){
   const d = p.daily && typeof p.daily === 'object' ? p.daily : {};
   out.daily = { last: typeof d.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(d.last) ? d.last : '', streak: num(d.streak), best: num(d.best), ch: {} };
   if (d.ch && typeof d.ch === 'object') for (const k of Object.keys(d.ch).filter(k => /^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-120)) out.daily.ch[k] = 1;
+  out.quests = typeof cleanQuests === 'function' ? cleanQuests(p.quests) : null;
   return out;
+}
+
+'use strict';
+/* =====================================================================
+   Kitchen Siege — daily quests
+   Three quests a day, the same for everyone. Each counts what you do from the moment the day's quests are dealt,
+   in any game that keeps records (not the sandbox, modded games or the menu's demo): pests cooked, rounds cleared,
+   wins, upgrades and so on, read off the lifetime stats, so every game that day counts and nothing is counted twice.
+   A finished quest pays its Dough straight away, and finishing all three pays a Chef Crate and a bonus too.
+   One quest a day can be swapped for another.
+   ===================================================================== */
+const QUESTS = [
+  { id:'cook2k',    text:'Cook 2,000 pests',                          stat:'cooked',       goal:2000, dough:40 },
+  { id:'cook6k',    text:'Cook 6,000 pests',                          stat:'cooked',       goal:6000, dough:70 },
+  { id:'rounds40',  text:'Clear 40 rounds',                           stat:'rounds',       goal:40,   dough:40 },
+  { id:'rounds100', text:'Clear 100 rounds',                          stat:'rounds',       goal:100,  dough:80 },
+  { id:'win',       text:'Win a game',                                stat:'wins',         goal:1,    dough:50 },
+  { id:'win2',      text:'Win two games',                             stat:'wins',         goal:2,    dough:90 },
+  { id:'winHard',   text:'Win on Hard or Michelin',                   stat:'winsHard',     goal:1,    dough:100 },
+  { id:'winMode',   text:'Win a game mode other than Standard',       stat:'winsMode',     goal:1,    dough:80 },
+  { id:'flawless',  text:'Win without losing a life',                 stat:'flawless',     goal:1,    dough:110 },
+  { id:'few',       text:'Win with three kinds of appliance or fewer', stat:'winsFew',     goal:1,    dough:100 },
+  { id:'boss',      text:'Defeat a boss',                             stat:'bosses',       goal:1,    dough:70 },
+  { id:'abilities', text:'Use 8 abilities',                           stat:'abilities',    goal:8,    dough:35 },
+  { id:'powers',    text:'Use 3 powers',                              stat:'powers',       goal:3,    dough:35 },
+  { id:'t5',        text:'Buy a tier 5 upgrade',                      stat:'t5',           goal:1,    dough:60 },
+  { id:'upgrades',  text:'Buy 40 upgrades',                           stat:'upgrades',     goal:40,   dough:40 },
+  { id:'place',     text:'Place 30 appliances',                       stat:'placed',       goal:30,   dough:30 },
+  { id:'paragon',   text:'Build a paragon',                           stat:'paragons',     goal:1,    dough:120 },
+  { id:'golden',    text:'Cook 3 golden pests',                       stat:'golden',       goal:3,    dough:45 },
+  { id:'flatten',   text:'Flatten 400 pests with Rolling Pins',       stat:'flattened',    goal:400,  dough:45 },
+  { id:'bakery',    text:'Clear 30 rounds in a bakery kitchen',       stat:'bakeryRounds', goal:30,   dough:50 },
+];
+const QUEST_BY_ID = Object.fromEntries(QUESTS.map(q => [q.id, q]));
+const QUEST_BONUS = { dough:60, crate:'chef' };
+
+/* the day's three: the same for everyone, never two that count the same thing */
+function dealQuests(key){
+  const rnd = mulberry32(hashStr('quests:' + key)), pool = QUESTS.slice(), out = [], stats = new Set();
+  while (out.length < 3 && pool.length){
+    const q = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+    if (stats.has(q.stat)) continue;
+    stats.add(q.stat); out.push(q.id);
+  }
+  return out;
+}
+/* today's quests, dealt the first time they are looked at each day */
+function questState(now){
+  const key = dayKey(now);
+  let Q = Profile.quests;
+  if (!Q || Q.day !== key || !Array.isArray(Q.ids) || Q.ids.length !== 3 || Q.ids.some(id => !QUEST_BY_ID[id])){
+    Q = Profile.quests = { day: key, ids: dealQuests(key), base: {}, done: [0, 0, 0], swapped: 0, bonus: 0 };
+    for (const id of Q.ids){ const s = QUEST_BY_ID[id].stat; Q.base[s] = Profile.stats[s] || 0; }
+    saveProfile();
+  }
+  return Q;
+}
+function questProgress(q, Q){ return clamp((Profile.stats[q.stat] || 0) - (Q.base[q.stat] || 0), 0, q.goal); }
+/* pays out every quest just finished (and the bonus once all three are); called whenever stats may have moved */
+function checkQuests(quiet, now){
+  if (typeof Profile === 'undefined' || !Profile.stats) return [];
+  const Q = questState(now), paid = [];
+  Q.ids.forEach((id, i) => {
+    const q = QUEST_BY_ID[id];
+    if (Q.done[i] || !q || questProgress(q, Q) < q.goal) return;
+    Q.done[i] = 1; addDough(q.dough); paid.push(q);
+    Profile.stats.quests = (Profile.stats.quests || 0) + 1;
+  });
+  if (!Q.bonus && Q.done.every(Boolean)){ Q.bonus = 1; addDough(QUEST_BONUS.dough); addCrate(QUEST_BONUS.crate, 1); paid.push({ bonus: true, dough: QUEST_BONUS.dough }); }
+  if (paid.length){ saveProfile(); if (!quiet) for (const q of paid) Hooks.quest(q); if (typeof checkAchievements === 'function') checkAchievements(quiet); }
+  return paid;
+}
+/* swap one unfinished quest for another (once a day) */
+function swapQuest(i, now){
+  const Q = questState(now);
+  if (Q.swapped || Q.done[i] || !Q.ids[i]) return false;
+  const used = new Set(Q.ids.map(id => QUEST_BY_ID[id].stat));
+  const pool = QUESTS.filter(q => !used.has(q.stat));
+  if (!pool.length) return false;
+  const q = pool[Math.floor(mulberry32(hashStr('swap:' + Q.day + ':' + i))() * pool.length)];
+  Q.ids[i] = q.id; Q.base[q.stat] = Profile.stats[q.stat] || 0; Q.swapped = 1;
+  saveProfile();
+  return true;
+}
+/* a saved day of quests, cleaned up */
+function cleanQuests(q){
+  if (!q || typeof q !== 'object' || typeof q.day !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(q.day) || !Array.isArray(q.ids)) return null;
+  const ids = q.ids.filter(id => QUEST_BY_ID[id]).slice(0, 3);
+  if (ids.length !== 3) return null;
+  const base = {};
+  for (const id of ids){ const s = QUEST_BY_ID[id].stat; base[s] = Math.max(0, Math.floor(Number(q.base && q.base[s]) || 0)); }
+  const done = [0, 1, 2].map(i => Array.isArray(q.done) && q.done[i] ? 1 : 0);
+  return { day: q.day, ids, base, done, swapped: q.swapped ? 1 : 0, bonus: q.bonus ? 1 : 0 };
 }
 
 'use strict';
@@ -16946,6 +17071,8 @@ function coopFrame(cap){
   let p = '';
   const shots = G.projs.length > 80 ? G.projs.slice(-80) : G.projs;
   for (const s of shots) p += B36(s.x + 60) + B36(s.y + 60);
+  /* rolling pins show up for the guest as shots too */
+  if (G.rolls) for (const r of G.rolls.slice(-30)) if (!r.done) p += B36(r.x + 60) + B36(r.y + 60);
   return { k:'e', r: G.round, ra: G.roundActive ? 1 : 0, l: Math.max(0, Math.round(G.lives)), c: [Math.floor(G.cash), Math.floor(Coop.wallet[1])], sp: G.speed, ov: G.over ? 1 : 0, w: G.won ? 1 : 0, win: G.win, tv: Coop.tv, ack: Coop.ack, e, p, n: Coop.names[0], fp: G.freeplay ? 1 : 0 };
 }
 /* the appliances, split into parts that each fit the room's message size */
@@ -30257,10 +30384,30 @@ function showDaily(){
   modal({ title:'Daily specials', cls:'daily',
     content:[
       h('section', { class:'dly-sec' }, h('div', { class:'dly-h' }, h('h3', { text:'Daily chest' }), h('span', { class:'dly-streak', text: st.streak > 1 || !st.ready ? 'Streak ' + st.streak : '' })), track, h('p', { class:'dly-note', text: streakTxt }), chestBtn),
+      questSection(),
       h('section', { class:'dly-sec' }, h('div', { class:'dly-h' }, h('h3', { text:'Today’s challenge' }), h('span', { class:'dly-streak', text:'New one in ' + untilMidnight() })), card,
         h('p', { class:'note', text: slotStartNote() })),
     ],
     actions:[{ label:'Close' }, { label: done ? 'Play again' : 'Play challenge', kind:'primary', onClick: () => startChallenge(ch) }] });
+}
+/* today's three quests: what each asks, how far along it is, what it pays; one can be swapped */
+function questSection(){
+  checkQuests(true);
+  const Q = questState(), all = Q.done.every(Boolean);
+  const rows = Q.ids.map((id, i) => {
+    const q = QUEST_BY_ID[id], cur = questProgress(q, Q), done = !!Q.done[i];
+    return h('li', { class:'qst' + (done ? ' done' : '') },
+      h('span', { class:'qst-tick', 'aria-hidden':'true', text: done ? '✓' : String(i + 1) }),
+      h('span', { class:'qst-body' }, h('b', { text: q.text }),
+        h('span', { class:'qst-bar', role:'progressbar', 'aria-valuemin':'0', 'aria-valuemax': String(q.goal), 'aria-valuenow': String(cur), 'aria-label': q.text }, h('i', { style: 'width:' + Math.round(cur / q.goal * 100) + '%' })),
+        h('small', { text: done ? 'Done, Dough paid' : fmt(cur) + ' of ' + fmt(q.goal) })),
+      h('span', { class:'qst-pay' }, doughEl(q.dough, 'sm'),
+        !done && !Q.swapped ? h('button', { class:'btn btn-small qst-swap', title:'Swap this quest for another (once a day)', onclick: () => { if (swapQuest(i)){ Sfx.play('click'); showDaily(); } else Sfx.play('error'); } }, 'Swap') : null));
+  });
+  return h('section', { class:'dly-sec' },
+    h('div', { class:'dly-h' }, h('h3', { text:'Today’s quests' }), h('span', { class:'dly-streak', text: Q.done.filter(Boolean).length + ' of 3 · new ones in ' + untilMidnight() })),
+    h('ul', { class:'qst-list' }, rows),
+    h('p', { class:'dly-note', text: all ? 'All three done today: the bonus Dough and ' + CRATES[QUEST_BONUS.crate].name + ' are yours.' : 'Every game that keeps records counts. Finish all three for +' + QUEST_BONUS.dough + ' Dough and a ' + CRATES[QUEST_BONUS.crate].name + '.' + (Q.swapped ? '' : ' You can swap one quest a day.') }));
 }
 function challengeRulesText(ch){ return ch.rules.map(r => CH_RULES[r].name + ': ' + CH_RULES[r].desc).join(' '); }
 function startChallenge(ch){
@@ -30570,6 +30717,7 @@ function wireMetaHooks(){
     refreshChefBar();
   };
   Hooks.achievement = A => { if (G.attract) return; notify('Achievement: ' + A.name + '! +' + A.dough + ' Dough', 'gold'); Sfx.play('rank'); };
+  Hooks.quest = q => { if (G.attract) return; notify(q.bonus ? 'All three quests done! +' + q.dough + ' Dough and a ' + CRATES[QUEST_BONUS.crate].name : 'Quest done: ' + q.text + '! +' + q.dough + ' Dough', 'gold'); Sfx.play('rank'); };
   Hooks.dough = () => {
     if (UI.screen === 'menu'){ clearTimeout(UI.doughT); UI.doughT = setTimeout(refreshChefBar, 60); }
     if (UI.screen === 'shop'){ const d = $('#shop-dough'); if (d) d.replaceChildren(doughEl(Profile.dough)); }
@@ -30600,7 +30748,7 @@ function metaBoot(){
   const old = checkAchievements(true);
   /* only players who were here before this update get the tour; new players find it all on the menu */
   const returning = (Profile.stats.games || 0) > 0 || Object.keys(Profile.mastery).length > 0;
-  if (!(Profile.news >= NEWS) && returning && UI.screen === 'menu' && !UI.modalOpen) setTimeout(() => Profile.news >= GAMBIT_NEWS ? showChessNews('The Chess Set, reworked', NEWS) : Profile.news >= RICE_NEWS ? showRiceNews() : Profile.news >= BIG_NEWS ? showSprayNews() : Profile.news >= UTENSIL_NEWS ? showBigNews() : Profile.news >= CHESS_NEWS ? showUtensilNews() : Profile.news >= MIXER_NEWS ? showChessNews() : Profile.news >= APPLIANCE_NEWS ? showMixerNews() : Profile.news >= 5 ? showApplianceNews(Profile.news) : Profile.news === 4 ? showParagonNews() : Profile.news === 3 ? showRework() : Profile.news === 2 ? showNewChefs(joined) : Profile.news === 1 ? showChefNews(joined) : showWhatsNew(old, retro, joined), 400);
+  if (!(Profile.news >= NEWS) && returning && UI.screen === 'menu' && !UI.modalOpen) setTimeout(() => Profile.news >= BAKERY_NEWS ? showBakeryNews() : Profile.news >= GAMBIT_NEWS ? showChessNews('The Chess Set, reworked', BAKERY_NEWS) : Profile.news >= RICE_NEWS ? showRiceNews() : Profile.news >= BIG_NEWS ? showSprayNews() : Profile.news >= UTENSIL_NEWS ? showBigNews() : Profile.news >= CHESS_NEWS ? showUtensilNews() : Profile.news >= MIXER_NEWS ? showChessNews() : Profile.news >= APPLIANCE_NEWS ? showMixerNews() : Profile.news >= 5 ? showApplianceNews(Profile.news) : Profile.news === 4 ? showParagonNews() : Profile.news === 3 ? showRework() : Profile.news === 2 ? showNewChefs(joined) : Profile.news === 1 ? showChefNews(joined) : showWhatsNew(old, retro, joined), 400);
   refreshMenuDots();
 }
 /* the news a player has seen: 1 the progression tour, 2 the head chefs, 3 the second three chefs, 4 the appliance rework, 5 paragon systems,
@@ -30613,7 +30761,8 @@ const UTENSIL_NEWS = CHESS_NEWS + 1;
 const BIG_NEWS = UTENSIL_NEWS + 1;
 const RICE_NEWS = BIG_NEWS + 1;
 const GAMBIT_NEWS = RICE_NEWS + 1;
-const NEWS = GAMBIT_NEWS + 1;
+const BAKERY_NEWS = GAMBIT_NEWS + 1;
+const NEWS = BAKERY_NEWS + 1;
 /* players who have seen everything else hear about the modes, kitchens and events */
 function showBigNews(){
   if (UI.modalOpen || UI.screen !== 'menu') return;
@@ -30661,6 +30810,24 @@ function showRiceNews(){
       li('Keep Warm.', 'With nobody near, it keeps finished pots warm and lets them all out when pests arrive. It warms the appliances around it so they attack faster, and its timer saves every pot for a vehicle or boss.'),
       li('The Thousand-Bowl Banquet.', 'Its paragon cooks in moments, and every twelve bowls it serves bring out a Feast across the whole kitchen.'))],
     actions:[{ label:'Got it', kind:'primary' }] });
+}
+/* players who have seen everything else hear about the bakery: the Rolling Pin, two kitchens and daily quests */
+function showBakeryNews(){
+  if (UI.modalOpen || UI.screen !== 'menu' || !TOWERS.pin) return;
+  Profile.news = NEWS; saveProfile();
+  const li = (b, t) => h('li', {}, h('b', { text: b }), ' ' + t);
+  const T = TOWERS.pin, P = T.paths;
+  const cards = [[[0, 0, 0], T.name, money(T.cost) + ' · key ' + T.hot], [[5, 0, 0], P[0].ups[4].name, P[0].name], [[0, 5, 0], P[1].ups[4].name, P[1].name], [[0, 0, 5], P[2].ups[4].name, P[2].name]];
+  const row = h('div', { class:'news-chefs' }, cards.map(([up, b, sp]) => h('div', { class:'news-chef' }, iconCanvas(Art.towerIcon('pin', 96, up)), h('b', { text: b }), h('span', { text: sp }))),
+    h('div', { class:'news-chef' }, iconCanvas(Art.towerIcon('pin', 96, [5, 5, 5], true)), h('b', { text: T.paragon.name }), h('span', { text: 'Paragon' })));
+  const maps = h('div', { class:'news-chefs' }, ['bakery', 'wedding'].filter(id => MAPS[id]).map(id => { thumbOf(id); return h('div', { class:'news-chef' }, iconCanvas(thumbs[id]), h('b', { text: MAPS[id].name }), h('span', { text: MAPS[id].level })); }));
+  modal({ title:'The bakery is open', lead:'A new appliance, two new kitchens on a marble bakery counter, and three quests to finish every day.', cls:'chef-news',
+    content:[row, h('ul', { class:'news' },
+      li('The Rolling Pin.', 'It sets a pin down on the trail just ahead of the pests and rolls it back toward the entrance, flattening every pest in the way. Make it heavier, up to the cast-iron Flattener; roll out dough that slows and glues pests, with puff pastry and Lamination over every trail; or run a Bakery Line of eight pins at a time and Pinfall down every trail. Its paragon, the Grand Pâtisserie, bakes a Grand Loaf every 150 pests it crushes.'),
+      li('Two bakery kitchens.', 'Bakery Counter, a long parchment trail for beginners, and Wedding Cake, two short expert trails round a towering cake. The Kitchen Editor has the marble floor and the cakes, cupcakes and macarons too.'),
+      li('Daily quests.', 'Three new quests every day under Daily: cook pests, win on Hard, flatten pests with rolling pins and more. Each pays Dough as soon as it is done, all three pay a Chef Crate, and you can swap one a day.')),
+      maps],
+    actions:[{ label:'Got it' }, { label:'See today’s quests', kind:'primary', onClick: showDaily }] });
 }
 /* players who have seen everything else meet the Chopsticks and the Lazy Susan */
 function showUtensilNews(){
@@ -35385,7 +35552,7 @@ function attackLine(type, id, a){
   }
   /* the rolling pin: pins set down ahead of the pests, rolled back down the trail */
   if (a.kind === 'roll'){
-    const out = [(a.count > 1 ? a.count + ' pins' : 'a pin') + ' ' + rateText(a.rate, 1) + ', each rolling ' + Math.round(a.reach) + ' px back down the trail and crushing up to ' + a.pierce + ' pests for ' + num1(a.dmg) + (a.bonusBig ? ' (+' + num1(a.bonusBig) + ' to vehicles)' : '') + (a.bonusBoss ? ' (+' + num1(a.bonusBoss) + ' to bosses)' : '')];
+    const out = [(a.count > 1 ? a.count + ' pins at a time, ' : 'a pin ') + rateText(a.rate, 1) + ', each rolling ' + Math.round(a.reach) + ' px back down the trail and crushing up to ' + a.pierce + ' pests for ' + num1(a.dmg) + (a.bonusBig ? ' (+' + num1(a.bonusBig) + ' to vehicles)' : '') + (a.bonusBoss ? ' (+' + num1(a.bonusBoss) + ' to bosses)' : '')];
     out.push(a.air ? 'bounces over flying pests' : 'misses flying pests');
     if (a.knock || a.bigKnock) out.push('knocks pests back ' + (a.knock || 0) + (a.bigKnock ? ' (vehicles ' + a.bigKnock + ')' : ''));
     if (a.strip) out.push('cracks armor');
