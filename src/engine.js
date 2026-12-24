@@ -1105,7 +1105,7 @@ function kill(e, tw){
     const n = e.big ? 26 : 5;
     if (e.dmgAcc > 0) flushDmgNumber(e);
     /* the pest itself: cooked, it curls up, puffs smoke and fades (bosses and vehicles go out with a bang above) */
-    if (!lowFx()) G.fx.push({ k:'cooked', x: e.x, y: e.y, rot: e.rot, type: e.type, r: e.r, big: !!e.big, gold: !!e.gold, t: 0, life: e.big ? 0.55 : 0.38, seed: Math.random() * 10 });
+    if (!lowFx()) G.fx.push({ k:'cooked', x: e.x, y: e.y, rot: e.rot, type: e.type, r: e.r, big: !!e.big, boss: !!e.boss, gold: !!e.gold, el: e.freezeT > 0 ? 'ice' : e.burn ? 'fire' : e.acid ? 'acid' : e.stunT > 0 ? 'shock' : 'plain', t: 0, life: e.big ? 0.55 : 0.38, seed: Math.random() * 10 });
     for (let i = 0; i < n; i++){ const a = rand(0, TAU), v = rand(30, e.big ? 220 : 110); part(e.x, e.y, Math.cos(a) * v, Math.sin(a) * v, rand(0.25, 0.5), col, e.big ? 4 : 2.5, 'dot'); }
     if (e.big){ G.fx.push({ k:'boom', x:e.x, y:e.y, r:e.r * 1.6, t:0, life:0.4, c:'#fff2d6' }); G.shake = Math.max(G.shake, e.boss ? 0.6 : 0.18); }
   }
@@ -1866,6 +1866,7 @@ function useAbility(id){
     t.ab[id] = ab.cd * (perk('quick') ? 0.9 : 1);
     if (t.sys) paraAbUsed(t, ab);
     Hooks.sfx('ability');
+    if (G.vis && typeof Vfx !== 'undefined') Vfx.ability(t);
     Hooks.abilityUsed(id);
     if (!noRecords()){ Profile.stats.abilities = (Profile.stats.abilities || 0) + 1; if (Profile.stats.abilities === 100) checkAchievements(); }
   }

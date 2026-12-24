@@ -424,12 +424,14 @@ function drawY(tw){ return tw.on ? tw.on.y + 0.5 + (tw.y - tw.on.y) * 0.004 : tw
 function renderWorld(ctx, k, ox, oy, bg, t, opt){
   Art.beginFrame();
   ctx.setTransform(k, 0, 0, k, ox, oy);
-  if (opt.shake && G.shake > 0 && !perfMode()){ const s = G.shake * 9; ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s); }
+  Vfx.frame(t);
+  if (opt.shake && !perfMode()) Vfx.shake(ctx);
   if (bg) ctx.drawImage(bg, 0, 0, W, H);
   const water = (G.map && G.map.water) || [];
   if (G.iceFloes) for (const w of water) Art.drawIce(ctx, w, t);
   else if (!lowFx()) for (const w of water) MapArt.waterFx(ctx, w, t);
   if (opt.ghost && TOWERS[UI.placing] && (TOWERS[UI.placing].water || TOWERS[UI.placing].amphib)) for (const w of water) MapArt.waterHint(ctx, w, t);
+  Vfx.floor(ctx);
   for (const pd of G.puddles) Art.drawPuddle(ctx, pd, t);
   for (const c of G.clouds) Art.drawCloud(ctx, c, t);
   if (G.foams && G.foams.length) drawSprayFloor(ctx, t);
@@ -518,7 +520,11 @@ function renderWorld(ctx, k, ox, oy, bg, t, opt){
   }
   for (const tn of G.tornados) Art.drawTornado(ctx, tn, t);
   if (!lowFx() || G.parts.length < 200) for (const p of G.parts) Art.drawPart(ctx, p);
-  for (const f of G.fx) Art.drawFx(ctx, f, t);
+  /* words float over the light; everything else is lit by it */
+  for (const f of G.fx) if (f.k !== 'text') Art.drawFx(ctx, f, t);
+  Vfx.front(ctx, t);
+  Vfx.light(ctx, t, opt.menu);
+  for (const f of G.fx) if (f.k === 'text') Art.drawFx(ctx, f, t);
   if (G.glob && (G.glob.chill || G.glob.opening || G.glob.night || G.glob.sabotage) && !lowFx()) drawGlobGlow(ctx, t);
   if (UI.debug){
     ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,255,120,0.8)';
@@ -2586,7 +2592,8 @@ function settingsForm(compact){
     sw('set-music', 'Music', 'The kitchen radio: a tune that swings during rounds and turns tense for bosses.', S.music !== false, v => { S.music = v; Sfx.unlock(); Sfx.setVolume(); }),
     h('div', { class:'form-row' }, h('label', { for:'vol', text:'Volume' }), vol),
     sw('set-dmg', 'Damage numbers', 'Hits add up over a pest for a moment, then float off it as a number.', !!S.dmgNums, v => { S.dmgNums = v; }),
-    sw('set-fx', 'Full effects', 'Turn off to cut particles on slower devices.', S.fx !== 'low', v => { S.fx = v ? 'high' : 'low'; }),
+    sw('set-fx', 'Full effects', 'Light, smoke, marks on the floor and drifting air. Turn off to cut them on slower devices.', S.fx !== 'low', v => { S.fx = v ? 'high' : 'low'; }),
+    sw('set-shake', 'Screen shake and flashes', 'Turn off to keep the picture steady: no shaking, no flashing and no rippling shockwaves.', S.shake !== false, v => { S.shake = v; }),
     sw('set-depth', '3D kitchen', 'Appliances and the kitchens\' props are 3D models that cast shadows. Turn off for the flat look.', S.depth !== false, v => { S.depth = v; Art.clearIcons(); redrawKitchens(); if (UI.screen === 'game' && G.active){ buildShop(); updatePanel(true); buildAbilities(); } }),
     sw('set-abbar', 'Ability bar', 'Show the ability buttons at the bottom left of the kitchen. While they are hidden, their hotkeys and Auto still work.', !abHidden(), v => setAbHidden(!v)),
     sw('set-perf', 'Performance mode', 'Removes most particles, screen flashes and shake, and draws at a lower resolution. Best for long games and slower devices. The 3D kitchen stays on (switch it off above for the flat look).', !!S.perf, v => setPerf(v)),

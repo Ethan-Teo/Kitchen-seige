@@ -1,5 +1,8 @@
 // Daily quests: three a day, the same for everyone, counted off the lifetime stats from the moment they are dealt;
 // paid once each, a bonus crate for all three, one swap a day, a fresh set the next day, and saved with the profile.
+/* the test runs on its own calendar, so it gives the same answer on any day */
+const RealDate = Date; let clock = new RealDate(2026, 11, 23, 10).getTime();
+global.Date = class extends RealDate { constructor(...a){ if (a.length) super(...a); else super(clock); } static now(){ return clock; } };
 require('./sim_load.js');
 const E = require('./.combined.js');
 const { G, X } = E;
@@ -53,6 +56,7 @@ ok(back && back.day === Q.day && back.ids.join() === Q.ids.join() && back.done.e
 ok(E.cleanQuests({ day:'x', ids:[1, 2] }) === null && E.cleanQuests({ day:'2026-12-23', ids:['nope', 'win', 'boss'] }) === null, 'broken saved quests are dropped');
 
 /* a new day: a fresh set */
+clock = day2.getTime();
 Q = E.questState(day2);
 ok(Q.day === '2026-12-24' && Q.done.every(d => !d) && !Q.swapped && !Q.bonus, 'the next day brings a fresh set');
 
