@@ -11,6 +11,7 @@ The whole game is that one file. It needs no server and saves to your browser.
 - Shots that streak, glow and burst where they land (gold from tier 5, rainbow from a paragon), upgrade paths shown as cards with a ladder of tiers, and a beam of light for every upgrade
 - 14 kitchens, from the Butcher Block to the bakery's Wedding Cake
 - Game modes on every difficulty, weekly events, Boss Battles, the Tasting Menu, Expeditions (five kitchens in a row), daily challenges, three daily quests and a Sandbox
+- Every appliance is a real 3D model built in code, in brushed metal, enamel, wood, wicker and glass that light, shade and reflect as they turn, with parts that change at every upgrade
 - A tower builder: design attacks, abilities and upgrade paths, draw your own projectiles and model your own 3D appliance bodies
 - Inside Claude: the Inventor (describe an appliance and Claude designs a working, fairly priced one) and the Coach (advice on the game you are playing), both hidden elsewhere
 - Saves to a file and pictures of your kitchen

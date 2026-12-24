@@ -29,7 +29,7 @@ const Vfx = (() => {
   }
   /* what a blast is made of, from its colour */
   const FAM = {
-    fire:   ['#fffbe6', '#ffe27a', '#ffb23e', '#f27a22', '#b0482a', '#6d4a3e', '#5b4c45', '#5b5049'],
+    fire:   ['#fffbe6', '#ffe27a', '#ffb23e', '#f27a22', '#c0603a', '#a07a66', '#a59082', '#b3a497'],
     frost:  ['#ffffff', '#eefaff', '#cdeeff', '#a6dbf7', '#8fc8ea', '#a9cfe4', '#c4dde9', '#d8e8ef'],
     toxic:  ['#fbffe0', '#dcf58a', '#a8d84e', '#79b43a', '#567f34', '#4f6239', '#535c44', '#585c4e'],
     arcane: ['#fff2ff', '#e9c6ff', '#c08cff', '#9259e6', '#6b43ad', '#554179', '#4e4562', '#524c5c'],

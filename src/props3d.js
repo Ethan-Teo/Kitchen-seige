@@ -24,10 +24,10 @@
 const PROPS3D = (() => {
   const TAU = Math.PI * 2;
   const CT = typeof GL3D !== 'undefined' ? GL3D.CT : Math.cos(0.64), ST = typeof GL3D !== 'undefined' ? GL3D.ST : Math.sin(0.64);
-  function steel(B, c){ return B.color(c || '#c9d2d6').shine(0.8).glow(0); }
+  function steel(B, c){ return B.color(c || '#c9d2d6').shine(0.8).glow(0).mat('metal'); }
   function plastic(B, c){ return B.color(c).shine(0.35).glow(0); }
   function matte(B, c){ return B.color(c).shine(0.05).glow(0); }
-  function wood(B, c){ return B.color(c).shine(0.15).glow(0); }
+  function wood(B, c){ return B.color(c).shine(0.15).glow(0).mat('wood'); }
   function lit(B, c, e){ return B.color(c).shine(0).glow(e == null ? 0.85 : e); }
   function ice(B, c){ return B.color(c || '#bfe6f7').shine(0.95).glow(0.14); }
   const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
@@ -125,6 +125,72 @@ const PROPS3D = (() => {
       }
       B.color('#f6f0ea'); B.push().at(0, 0, 8).sphere(7, 16, 9).pop();
       B.color('#d9c9a6').shine(0.2); B.push().at(0, 0, 14).cyl(2, 0.8, 9, 8).pop();
+    },
+    /* ---- the bakery's props ---- */
+    /* a cake on a silver stand: the bigger it is, the more tiers, iced, piped and dressed */
+    cake(B, d){
+      const R = d.r - 4, tiers = d.r >= 80 ? 3 : d.r >= 50 ? 2 : 1, H = tiers === 3 ? 12 : 11;
+      B.anchor(5);
+      steel(B, '#dfe5e8'); B.lathe([[R * 0.6, 0], [R * 0.62, 1], [R * 0.5, 2], [R - 1, 3], [R, 4], [R - 0.6, 5], [0, 5]], 56);
+      let z = 5;
+      for (let i = 0; i < tiers; i++){
+        const r = (R - 6) * (1 - i * 0.31), pink = i % 2 === 1, n = Math.max(12, Math.round(r * 0.62));
+        B.push().at(0, 0, z); B.color(pink ? '#f9c9d6' : '#fffaf0').shine(0.3).glow(0).mat('gloss');
+        B.lathe([[r - 0.6, 0], [r, 1], [r, H - 3], [r - 1, H - 0.8], [r - 3, H], [0, H]], 56);
+        for (let k = 0; k < n; k++){ const a = k / n * TAU; B.color('#ffffff').shine(0.4); B.push().at(Math.cos(a) * r, Math.sin(a) * r, 1).scale(1, 1, 0.9).sphere(2.1, 9, 6).pop(); B.push().at(Math.cos(a) * (r - 2.6), Math.sin(a) * (r - 2.6), H + 0.2).scale(1, 1, 0.8).sphere(1.9, 9, 6).pop(); }
+        /* swags of icing round its side */
+        const m = Math.max(6, Math.round(r / 7)); B.color(pink ? '#ffffff' : '#f59ab4').shine(0.4); for (let k = 0; k < m; k++){ const pts = []; for (let q = 0; q <= 6; q++){ const a = (k + q / 6) / m * TAU; pts.push([Math.cos(a) * (r + 0.3), Math.sin(a) * (r + 0.3), H - 2.4 - Math.sin(q / 6 * Math.PI) * 3.6]); } B.tube(pts, 0.75, 6); }
+        B.pop(); z += H;
+      }
+      if (tiers >= 3){
+        /* the couple under an arch of sugar flowers */
+        B.color('#ffffff').shine(0.4); { const pts = []; for (let q = 0; q <= 12; q++){ const a = q / 12 * Math.PI; pts.push([Math.cos(a) * 11, 0, z + Math.sin(a) * 20]); } B.tube(pts, 0.8, 7); }
+        for (let k = 0; k <= 10; k++){ const a = k / 10 * Math.PI; B.color(k % 2 ? '#f278b4' : '#ffd1e6').shine(0.4); B.push().at(Math.cos(a) * 11, 0.6, z + Math.sin(a) * 20).sphere(2.5, 9, 6).pop(); }
+        matte(B, '#26222a'); B.push().at(-3.8, 0, z).lathe([[2.4, 0], [2.9, 5], [2.2, 9], [0, 10]], 14).pop(); B.color('#ffffff').shine(0.4); B.push().at(3.8, 0, z).lathe([[5, 0], [3.6, 3], [1.8, 6.4], [2.2, 9], [0, 10]], 16).pop();
+        for (const [x, c] of [[-3.8, '#5a3a22'], [3.8, '#d9a04a']]){ matte(B, '#f2c9a4'); B.push().at(x, 0, z + 11.6).sphere(2.1, 12, 7).pop(); matte(B, c); B.push().at(x, -0.5, z + 12.4).sphere(2.1, 12, 7).pop(); }
+      } else for (const [x, y] of [[-8, -5], [7, -7], [0, 8], [-10, 9], [10, 6]]){ B.push().at(x, y, z + 0.4); B.color('#ffffff').shine(0.3); B.push().scale(1, 1, 0.5).dome(4.6, 14, 4).pop(); B.color('#e2283a').shine(0.9).mat('gloss'); B.push().at(0, 0, 1).lathe([[2.4, 0], [3.8, 2], [3.2, 5], [0, 8.4]], 14).pop(); B.pop(); }
+    },
+    /* a muffin tin of iced cupcakes */
+    cupcakes(B, d){
+      const T = 6, h = depthFor(d.h, T + 6), cols = Math.max(2, Math.round(d.w / 34)), rows = Math.max(1, Math.round(d.h / 34)), cw = d.w / cols, ch = h / rows, frost = ['#f9b9ca', '#ffd15c', '#a8e0ff', '#c6ecac', '#dcc2ff', '#ffffff'];
+      B.anchor(T / 2); steel(B, '#8f9aa0'); B.rbox(d.w, h, 2.4, 8, 0.8); B.push().at(0, 0, 0.6).rbox(d.w - 6, h - 6, T - 1, 7, 0.8).pop();
+      let k = 0;
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++, k++){
+        const r = Math.min(cw, ch) * 0.4; B.push().at(-d.w / 2 + cw * (i + 0.5), -h / 2 + ch * (j + 0.5), T - 1);
+        matte(B, k % 2 ? '#f4efe6' : '#e2574a'); B.extrude(starPoly(r + 1, r - 0.4, 18), 4.4); B.color('#c98a45').shine(0.1).mat('rough'); B.push().at(0, 0, 4.2).scale(1, 1, 0.3).dome(r, 18, 4).pop();
+        B.color(frost[k % 6]).shine(0.4).mat('gloss'); for (let q = 0; q < 4; q++) B.push().at(0, 0, 5.4 + q * 2.2).scale(1, 1, 0.75).torus(Math.max(0.5, r * (0.62 - q * 0.19)), r * (0.34 - q * 0.03), 18, 8).pop();
+        B.color('#e2283a').shine(1).mat('gloss'); B.push().at(0, 0, 14.4).sphere(2.6, 12, 7).pop(); matte(B, '#4f7a30'); B.tube([[0, 0, 16.6], [0.8, 0, 18.4], [2.2, 0, 19.6]], 0.3, 5);
+        B.pop();
+      }
+    },
+    /* a carton of eggs */
+    eggs(B, d){
+      const h = depthFor(d.h, 9), cols = Math.max(2, Math.round(d.w / 22)), cw = d.w / cols, ch = h / 2;
+      B.anchor(4); B.color('#cfc8ba').shine(0.02).glow(0).mat('rough'); B.rbox(d.w, h, 4, 6, 1);
+      for (let i = 0; i < cols; i++) for (let j = 0; j < 2; j++){
+        const s = Math.min(cw, ch); B.push().at(-d.w / 2 + cw * (i + 0.5), -h / 2 + ch * (j + 0.5), 3); B.color('#bdb5a5').mat('rough'); B.lathe([[s * 0.36, 0], [s * 0.47, 3.6, 1], [s * 0.4, 3.6, 1], [s * 0.3, 1]], 14, { caps: false });
+        B.color((i + j) % 3 ? '#fdf5e8' : '#eeceaa').shine(0.45).glow(0); B.push().at(0, 0, 0.4).lathe([[0, 0], [s * 0.24, 1], [s * 0.36, 5], [s * 0.33, 9], [s * 0.2, 13], [0, 15]], 18, { caps: false }).pop(); B.pop();
+      }
+    },
+    /* a mixing bowl of batter with a whisk resting in it */
+    bowl(B, d){
+      const r = d.r - 1; B.anchor(8);
+      steel(B, '#dfe6e9'); B.lathe([[r * 0.45, 0], [r * 0.5, 1], [r * 0.78, 6], [r * 0.95, 13], [r, 19, 1], [r - 2.4, 19.4, 1], [r - 4, 14]], 52, { caps: false }); B.push().at(0, 0, 19.2).torus(r - 1, 1, 52, 7).pop();
+      B.color('#f4dca0').shine(0.6).glow(0).mat('gloss'); B.push().at(0, 0, 14.4).disc(r - 3.4, 44).pop(); B.color('#fbeac0').shine(0.5); for (let k = 0; k < 4; k++) B.push().at(1, 1, 14.4).scale(1, 1, 0.6).torus((r - 9) * (0.25 + k * 0.22), 1.3, 26, 6, 4.2, k * 1.4).pop();
+      B.push().at(r * 0.05, 0, 15.6).rotZ(-0.7); steel(B, '#eef2f4'); for (let i = 0; i < 4; i++) B.push().at(-4, 0, 1).rotX(i * Math.PI / 4).scale(1.5, 0.62, 1).torus(8.4, 0.5, 24, 5).pop(); B.push().at(8, 0, 1.4).rotY(Math.PI / 2 - 0.28); wood(B, '#8a5a30'); B.lathe([[1.4, 0], [2.2, 3], [1.9, 12], [2.6, r * 0.85], [0, r * 0.95]], 14); B.pop(); B.pop();
+    },
+    /* a balloon whisk lying on the counter */
+    whisk(B, d){
+      const r = d.r; B.anchor(5); B.push().rotZ(-0.5).at(0, 0, 7);
+      steel(B, '#e3e9ec'); for (let i = 0; i < 5; i++) B.push().at(-r * 0.45, 0, 0).rotX(i * Math.PI / 5).scale(1, 0.4, 1).torus(r * 0.58, 0.7, 28, 6).pop();
+      B.push().at(r * 0.08, 0, 0).rotY(Math.PI / 2); steel(B); B.cyl(2, 2.6, 4, 16); B.color('#2a9d8f').shine(0.7).glow(0).mat('gloss'); B.push().at(0, 0, 4).lathe([[2.4, 0], [3.4, 3], [2.8, r * 0.5], [3.6, r * 0.85], [0, r]], 18).pop(); B.pop(); B.pop();
+    },
+    /* a plate of macarons */
+    macarons(B, d){
+      const r = d.r, cols = ['#f7a8bd', '#bfe494', '#f6cf55', '#bfa6f2', '#94d6f2', '#f2a878']; B.anchor(4);
+      B.color('#ffffff').shine(0.7).glow(0).mat('gloss'); B.lathe([[r * 0.55, 0], [r * 0.62, 0.6], [r, 3, 1], [r - 0.6, 3.6, 1], [r * 0.64, 1.6], [0, 1.6]], 44); steel(B, '#e0b34a'); B.push().at(0, 0, 3.4).torus(r - 0.4, 0.4, 44, 5).pop();
+      const one = (x, y, z, c, q) => { B.push().at(x, y, z).rotZ(q).rotX(0.1); const s = r * 0.3; B.color(c).shine(0.3).glow(0); B.lathe([[s * 0.7, 0], [s * 0.95, 1], [s, 2.6], [s * 0.94, 3]], 20); B.color('#fff6ea'); B.push().at(0, 0, 3).cyl(s * 0.9, s * 0.9, 1.3, 20).pop(); B.color(c).shine(0.35).mat('rough'); B.push().at(0, 0, 4.2).torus(s * 0.86, 0.6, 20, 5).pop(); B.color(c).shine(0.4); B.push().at(0, 0, 4.3).lathe([[s, 0], [s * 0.96, 1.6], [s * 0.6, 3], [0, 3.5]], 20).pop(); B.pop(); };
+      for (let k = 0; k < 6; k++){ const a = k / 6 * TAU + 0.3; one(Math.cos(a) * r * 0.54, Math.sin(a) * r * 0.54, 1.6, cols[k], k); } one(0, 0, 7.4, '#f7a8bd', 0.4);
     },
     /* a salt shaker: salt behind glass under a steel cap */
     salt(B, d){

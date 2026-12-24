@@ -26,7 +26,7 @@ const GL3D = (() => {
      unit of height (the flat art's shadows fall the same way) */
   const SHADOW = [0.85, 0.34];
   const LIGHT = norm3([-SHADOW[0], -SHADOW[1], 1]);
-  const FILL = norm3([0.3, 1, 0.25]);            // a soft bounce from the front, so the walls facing the viewer read
+  const FILL = norm3([0.3, 1, 0.15]);            // a soft bounce from the front, so the walls facing the viewer read
   const VIEW = [0, ST, CT];
   const HALF = norm3([LIGHT[0] + VIEW[0], LIGHT[1] + VIEW[1], LIGHT[2] + VIEW[2]]);
   /* the atlas starts small and grows (starting over) when a kitchen needs more room */
@@ -101,9 +101,10 @@ const GL3D = (() => {
      instead of its own (its own colour then darkens or lightens the body's).
      Parts can move: shapes added inside part(anim) ... endPart() are turned, shifted or scaled every frame by
      anim(time, t), about the frame the part began in; parts nest. show(time, t) can hide a part. */
+  const KINDS = { metal: 1, wood: 2, rough: 3, gloss: 4, weave: 5 };
   function builder(){
     let M = m4(), N = nmat(M), stack = [];
-    let C = [1, 1, 1, 1], S = 0.2, E = 0, BF = 0;
+    let C = [1, 1, 1, 1], S = 0.2, E = 0, BF = 0, K = 0;
     const parts = [];
     let cur = null, prep = null, extR = 0, extZ = 0, anchor = null, keyR = null;
     function newPart(parent, anim, show){
@@ -116,7 +117,7 @@ const GL3D = (() => {
     function add(P, Nn, smoothOutline){
       const onr = new Array(Nn.length);
       if (smoothOutline !== false){
-        const acc = new Map(), key = i => Math.round(P[i] * 40) + ',' + Math.round(P[i + 1] * 40) + ',' + Math.round(P[i + 2] * 40);
+        const acc = new Map(), key = i => ((Math.round(P[i] * 40) + 16384) * 32768 + Math.round(P[i + 1] * 40) + 16384) * 32768 + Math.round(P[i + 2] * 40) + 16384;
         for (let i = 0; i < P.length; i += 3){
           const k = key(i);
           let s = acc.get(k); if (!s){ s = [0, 0, 0]; acc.set(k, s); }
@@ -146,7 +147,7 @@ const GL3D = (() => {
         if (fx * (n[0][0] + n[1][0] + n[2][0]) + fy * (n[0][1] + n[1][1] + n[2][1]) + fz * (n[0][2] + n[1][2] + n[2][2]) < 0){ let q = v[1]; v[1] = v[2]; v[2] = q; q = n[1]; n[1] = n[2]; n[2] = q; q = o[1]; o[1] = o[2]; o[2] = q; }
         for (let k = 0; k < 3; k++){
           dp.push(v[k][0], v[k][1], v[k][2]); dn.push(n[k][0], n[k][1], n[k][2]); doo.push(o[k][0], o[k][1], o[k][2]);
-          dc.push(C[0], C[1], C[2], C[3]); dm.push(S, E, BF);
+          dc.push(C[0], C[1], C[2], C[3]); dm.push(S, E, BF, K);
         }
       }
     }
@@ -169,8 +170,8 @@ const GL3D = (() => {
     }
     const B = {
       /* ---------------- placement ---------------- */
-      push(){ stack.push([M, N, C, S, E, BF]); return B; },
-      pop(){ [M, N, C, S, E, BF] = stack.pop(); return B; },
+      push(){ stack.push([M, N, C, S, E, BF, K]); return B; },
+      pop(){ [M, N, C, S, E, BF, K] = stack.pop(); return B; },
       at(x, y, z){ M = mul(M, tr(x || 0, y || 0, z || 0)); N = nmat(M); return B; },
       rotZ(a){ if (a) { M = mul(M, rz(a)); N = nmat(M); } return B; },
       rotX(a){ if (a) { M = mul(M, rx(a)); N = nmat(M); } return B; },
@@ -178,11 +179,15 @@ const GL3D = (() => {
       scale(x, y, z){ M = mul(M, sc(x, y == null ? x : y, z == null ? x : z)); N = nmat(M); return B; },
       /* ---------------- paint ---------------- */
       /* a colour (with alpha below 1 for glass and water) */
-      color(c, a){ const v = rgb(c); C = [v[0], v[1], v[2], a == null ? v[3] : a]; BF = 0; return B; },
+      color(c, a){ const v = rgb(c); C = [v[0], v[1], v[2], a == null ? v[3] : a]; BF = 0; K = 0; return B; },
       /* the appliance's own body colour (its skin), darkened or lightened by k */
-      body(k){ k = k == null ? 1 : k; C = [k, k, k, 1]; BF = 1; return B; },
+      body(k){ k = k == null ? 1 : k; C = [k, k, k, 1]; BF = 1; K = 0; return B; },
       shine(s){ S = s; return B; },
       glow(e){ E = e; return B; },
+      /* what it is made of, set after its colour (a new colour goes back to plain paint): 'metal' reflects the
+         kitchen, 'wood' shows grain, 'rough' is speckled (stone, crust, cloth), 'gloss' has a clear coat (enamel,
+         porcelain), 'weave' is wicker */
+      mat(k){ K = KINDS[k] || 0; return B; },
       /* ---------------- moving parts ---------------- */
       part(anim, show){ cur = newPart(cur.idx, anim || null, show || null); return B; },
       endPart(){ cur = parts[cur.parent] || parts[0]; return B; },
@@ -521,44 +526,86 @@ const GL3D = (() => {
   /* ---------------- WebGL ---------------- */
   const VS = `
 attribute vec3 aP; attribute vec3 aN; attribute vec3 aO; attribute vec4 aC; attribute vec4 aM;
-uniform mat4 uVP; uniform mat4 uW; uniform mat3 uWN; uniform mat4 uF; uniform float uOut;
-varying vec3 vN; varying vec4 vC; varying vec4 vM; varying float vZ;
+uniform mat4 uVP; uniform mat4 uW; uniform mat3 uWN; uniform mat4 uF; uniform mat4 uWi; uniform float uOut;
+varying vec3 vN; varying vec4 vC; varying vec4 vM; varying float vZ; varying vec3 vP; varying vec3 vQ; varying vec3 vNm;
 void main(){
   vec3 n = normalize(uWN * aN);
   vec4 w = uW * vec4(aP, 1.0);
-  vZ = w.z;
+  vZ = w.z; vP = aP; vQ = (uWi * w).xyz; vNm = (uWi * vec4(n, 0.0)).xyz;
   if (uOut > 0.0) w.xyz += normalize(uWN * aO) * uOut;
   w = uF * w;
   vN = n; vC = aC; vM = aM;
   gl_Position = uVP * w;
 }`;
   const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 uniform int uMode; uniform vec3 uL; uniform vec3 uV; uniform vec3 uFill; uniform vec3 uH; uniform vec3 uBody;
 uniform float uDark; uniform float uShA; uniform float uAO;
-varying vec3 vN; varying vec4 vC; varying vec4 vM; varying float vZ;
+uniform sampler2D uHm; uniform vec4 uHb; uniform vec3 uLm;
+varying vec3 vN; varying vec4 vC; varying vec4 vM; varying float vZ; varying vec3 vP; varying vec3 vQ; varying vec3 vNm;
+float h1(vec3 p){ p = fract(p * vec3(0.1031, 0.1130, 0.1370)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float noise(vec3 p){
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+/* how high the model stands at a spot (its own shape seen from above) */
+float hm(vec2 p){ return texture2D(uHm, p / (2.0 * uHb.x) + 0.5).r * uHb.y; }
+/* the kitchen a shiny thing reflects: a pale ceiling, a dark counter, a bright window up on the left */
+vec3 room(vec3 r){
+  vec3 c = mix(vec3(0.27, 0.25, 0.27), vec3(0.93, 0.96, 1.0), smoothstep(-0.25, 0.5, r.z));
+  c *= 1.0 - 0.42 * smoothstep(0.16, 0.02, abs(r.z - 0.1));
+  float w = dot(r, uL);
+  return c + vec3(0.62, 0.6, 0.55) * smoothstep(0.78, 0.86, w) * (1.0 - 0.6 * smoothstep(0.012, 0.0, abs(r.x + 0.58)));
+}
 void main(){
   if (uMode == 2){ gl_FragColor = vec4(0.0, 0.0, 0.0, uShA); return; }
   vec3 base = mix(vC.rgb, vC.rgb * uBody, vM.z);
-  if (uMode == 1){ gl_FragColor = vec4(base * uDark, 1.0); return; }
-  vec3 N = normalize(vN);
-  if (!gl_FrontFacing) N = -N;
+  if (uMode == 1){ gl_FragColor = vec4(base * uDark + vec3(0.02, 0.012, 0.02), 1.0); return; }
+  float kind = floor(vM.w * 255.0 / 40.0 + 0.5);
+  vec3 N = normalize(vN), Nm = normalize(vNm);
+  if (!gl_FrontFacing){ N = -N; Nm = -Nm; }
+  /* what it is made of */
+  if (kind == 2.0){
+    float g = noise(vec3(vP.x * 0.09, vP.y * 0.62, vP.z * 0.62) + 7.0), l = fract(g * 7.0);
+    base *= 0.86 + 0.2 * smoothstep(0.0, 0.75, l) * (1.0 - smoothstep(0.86, 1.0, l)) + 0.07 * noise(vec3(vP.x * 0.5, vP.y * 4.0, vP.z * 4.0));
+  } else if (kind == 3.0){
+    base *= 0.84 + 0.32 * (noise(vP * 1.1) * 0.6 + noise(vP * 2.9) * 0.4);
+  } else if (kind == 5.0){
+    float row = floor(vP.z * 0.62), z = fract(vP.z * 0.62), v = sin(atan(vP.y, vP.x) * 17.0 + row * 3.14159);
+    base *= 0.72 + 0.42 * smoothstep(-0.7, 0.8, v) * smoothstep(0.0, 0.3, z) * smoothstep(1.0, 0.7, z);
+  }
   float d = dot(N, uL);
-  float key = mix(max(d, 0.0), smoothstep(-0.04, 0.3, d) * 0.85, 0.35);
+  /* the model shades itself: its own shape, seen from above, blocks the light and closes in the corners */
+  float shade = 1.0, ao = 1.0;
+  if (uHb.z > 0.5){
+    vec3 p = vQ + Nm * 1.1; float occ = 0.0, cl = 0.0;
+    for (int i = 1; i <= 9; i++){ float q = float(i) * 1.7; vec3 a = p + uLm * q; occ = max(occ, smoothstep(0.3, 2.0, hm(a.xy) - a.z) * (1.0 - q / 26.0)); }
+    for (int i = 0; i < 8; i++){ float an = float(i) * 0.7854 + 0.3, rr = mod(float(i), 2.0) < 0.5 ? 2.2 : 4.6; vec2 o = vec2(cos(an), sin(an)) * rr; cl += clamp((hm(p.xy + o) - p.z) / (rr * 1.5), 0.0, 1.0); }
+    shade = 1.0 - occ * 0.82; ao = 1.0 - 0.1 * cl;
+  }
+  ao *= mix(uAO, 1.0, clamp(vZ / 5.0, 0.0, 1.0));
+  /* a warm key light with a soft edge, a cool light from the room, a bounce from the front */
+  float key = mix(smoothstep(-0.12, 0.85, d), smoothstep(0.02, 0.3, d) * 0.62 + smoothstep(0.6, 0.72, d) * 0.38, 0.42) * shade;
   float fill = max(dot(N, uFill), 0.0);
-  float ao = mix(uAO, 1.0, clamp(vZ / 4.0, 0.0, 1.0));
-  /* toon shading: the light falls in three soft bands (shadow, lit, bright), with a little of the smooth
-     shading kept so round things still read as round */
-  float lit = 0.5 + 0.64 * key + 0.2 * fill;
-  float band = 0.58 + 0.36 * smoothstep(0.56, 0.66, lit) + 0.26 * smoothstep(0.92, 1.0, lit);
-  vec3 c = base * mix(lit, band, 0.7) * mix(ao, 1.0, 0.25);
-  /* a crisp highlight, and a touch more colour */
-  float sp = smoothstep(0.55, 0.72, pow(max(dot(N, uH), 0.0), 18.0)) * vM.x;
-  c += vec3(0.42 * sp) + base * vM.x * 0.1 * smoothstep(0.55, 1.0, dot(N, uH));
-  float rim = pow(1.0 - max(dot(N, uV), 0.0), 3.0) * 0.1;
-  c += base * rim;
+  vec3 light = vec3(0.51, 0.51, 0.55) * (0.88 + 0.08 * N.z) * ao + vec3(0.60, 0.57, 0.52) * key + vec3(0.36, 0.34, 0.32) * fill * mix(0.55, 1.0, ao);
+  vec3 c = base * light, R = reflect(-uV, N);
+  float fres = pow(1.0 - max(dot(N, uV), 0.0), 3.0);
+  if (kind == 1.0){
+    vec3 env = room(R + vec3(0.0, 0.0, 0.05 * (noise(vP * vec3(0.8, 0.8, 7.0)) - 0.5)));
+    c = base * (env * (0.86 * mix(0.55, 1.0, ao) * mix(0.72, 1.0, shade)) + light * 0.24) + vec3(0.1) * fres;
+  } else {
+    float gl = max(vM.x - 0.25, 0.0) * 0.16 + (kind == 4.0 ? 0.14 : 0.0);
+    c += room(R) * (gl + fres * (gl + 0.05)) * mix(0.4, 1.0, ao) * (0.3 + 0.6 * dot(base, vec3(0.299, 0.587, 0.114)));
+    float sp = kind == 4.0 ? smoothstep(0.62, 0.74, pow(max(dot(N, uH), 0.0), 34.0)) * 0.55 : smoothstep(0.55, 0.75, pow(max(dot(N, uH), 0.0), 20.0)) * 0.42 * vM.x;
+    c += vec3(sp) * shade;
+  }
   float luma = dot(c, vec3(0.299, 0.587, 0.114));
-  c = mix(vec3(luma), c, 1.16);
+  c = mix(vec3(luma), c, 1.14);
   c = mix(c, base * 1.12 + vec3(0.05), vM.y);
   gl_FragColor = vec4(c * vC.a, vC.a);
 }`;
@@ -583,7 +630,7 @@ void main(){
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
       loc = {};
       for (const a of ['aP', 'aN', 'aO', 'aC', 'aM']) loc[a] = gl.getAttribLocation(prog, a);
-      for (const u of ['uVP', 'uW', 'uWN', 'uF', 'uOut', 'uMode', 'uL', 'uV', 'uFill', 'uH', 'uBody', 'uDark', 'uShA', 'uAO']) loc[u] = gl.getUniformLocation(prog, u);
+      for (const u of ['uVP', 'uW', 'uWN', 'uF', 'uOut', 'uMode', 'uL', 'uV', 'uFill', 'uH', 'uBody', 'uDark', 'uShA', 'uAO', 'uWi', 'uHm', 'uHb', 'uLm']) loc[u] = gl.getUniformLocation(prog, u);
       /* the world here is left-handed (y runs toward the viewer), so outward faces wind clockwise on screen */
       gl.frontFace(gl.CW);
       gl.clearColor(0, 0, 0, 0);
@@ -682,8 +729,8 @@ void main(){
       ti[12] = q(nrm[i * 3]); ti[13] = q(nrm[i * 3 + 1]); ti[14] = q(nrm[i * 3 + 2]); ti[15] = 0;
       ti[16] = q(onr[i * 3]); ti[17] = q(onr[i * 3 + 1]); ti[18] = q(onr[i * 3 + 2]); ti[19] = 0;
       for (let k = 0; k < 4; k++) tu[20 + k] = u(col[i * 4 + k]);
-      for (let k = 0; k < 3; k++) tu[24 + k] = u(mat[i * 3 + k]);
-      tu[27] = 0;
+      for (let k = 0; k < 3; k++) tu[24 + k] = u(mat[i * 4 + k]);
+      tu[27] = Math.round(mat[i * 4 + 3] * 40);
       const key = String.fromCharCode.apply(null, tu);
       let k = seen.get(key);
       if (k === undefined){ k = nv++; seen.set(key, k); out.set(tu, k * STRIDE); }
@@ -707,6 +754,37 @@ void main(){
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
     return { vb, ib, vao, n, type: small ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, bytes: nv * STRIDE + n * (small ? 2 : 4) };
   }
+  /* the model's own shape seen from above, as a small picture of heights: what it shades itself with. Parts that
+     move, come and go, or are made of glass are left out. */
+  const HM = 112;
+  function heightMap(parts, R, Z){
+    const a = new Float32Array(HM * HM), still = [];
+    parts.forEach((p, i) => { still[i] = !p.anim && !p.show && (p.parent < 0 || still[p.parent]); });
+    const q = v => (v / (2 * R) + 0.5) * HM - 0.5;
+    parts.forEach((p, i) => {
+      if (!still[i]) return;
+      const P = p.pos;
+      for (let j = 0; j < P.length; j += 9){
+        const x0 = q(P[j]), y0 = q(P[j + 1]), z0 = P[j + 2], x1 = q(P[j + 3]), y1 = q(P[j + 4]), z1 = P[j + 5], x2 = q(P[j + 6]), y2 = q(P[j + 7]), z2 = P[j + 8];
+        const D = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+        if (Math.abs(D) < 1e-6) continue;
+        const xa = Math.max(0, Math.ceil(Math.min(x0, x1, x2))), xb = Math.min(HM - 1, Math.floor(Math.max(x0, x1, x2))), ya = Math.max(0, Math.ceil(Math.min(y0, y1, y2))), yb = Math.min(HM - 1, Math.floor(Math.max(y0, y1, y2)));
+        for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++){
+          const u = ((y1 - y2) * (x - x2) + (x2 - x1) * (y - y2)) / D, v = ((y2 - y0) * (x - x2) + (x0 - x2) * (y - y2)) / D, w = 1 - u - v;
+          if (u < -0.001 || v < -0.001 || w < -0.001) continue;
+          const z = u * z0 + v * z1 + w * z2, k = y * HM + x;
+          if (z > a[k]) a[k] = z;
+        }
+      }
+    });
+    const out = new Uint8Array(HM * HM);
+    for (let i = 0; i < out.length; i++) out[i] = Math.min(255, Math.round(a[i] / Z * 255));
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, HM, HM, 0, gl.RED, gl.UNSIGNED_BYTE, out);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return tex;
+  }
   /* builds a model once and keeps it on the GPU, with how far it reaches (radius R, height Z) */
   function model(key, build){
     let m = models.get(key);
@@ -726,7 +804,8 @@ void main(){
     }
     R = Math.max(R, d.extR); Z = Math.max(Z, d.extZ);
     if (!(box[0] <= box[3])) box.splice(0, 6, -1, -1, 0, 1, 1, 1);
-    m = { key, parts: [], R: d.keyR || R, Z, box, used: frame, prep: d.prep, anchor: d.anchor, tris, moving: !!d.prep, bytes: 0 };
+    m = { key, parts: [], R: d.keyR || R, Z, box, used: frame, prep: d.prep, anchor: d.anchor, tris, moving: !!d.prep, bytes: 0, hR: Math.max(-box[0], -box[1], box[3], box[4], 1) + 1.5, hZ: Math.max(1, box[5]) };
+    m.hm = heightMap(d.parts, m.hR, m.hZ);
     for (const p of d.parts){
       const op = upload(p.pos, p.nrm, p.onr, p.col, p.mat), tp = upload(p.tpos, p.tnrm, p.tonr, p.tcol, p.tmat);
       if (p.anim || p.show) m.moving = true;
@@ -737,7 +816,7 @@ void main(){
     /* keep the GPU tidy: forget the models not drawn for longest */
     if (models.size > 96){
       const old = [...models.values()].sort((a, b) => a.used - b.used).slice(0, 24);
-      for (const o of old){ for (const p of o.parts){ dropBuf(p.op); dropBuf(p.tp); } models.delete(o.key); }
+      for (const o of old){ if (o.hm) gl.deleteTexture(o.hm); for (const p of o.parts){ dropBuf(p.op); dropBuf(p.tp); } models.delete(o.key); }
     }
     return m;
   }
@@ -821,7 +900,7 @@ void main(){
     gl.uniform3fv(loc.uL, LIGHT); gl.uniform3fv(loc.uV, VIEW); gl.uniform3fv(loc.uFill, FILL); gl.uniform3fv(loc.uH, HALF);
     const body = o.body || [1, 1, 1];
     gl.uniform3f(loc.uBody, body[0], body[1], body[2]);
-    gl.uniform1f(loc.uDark, o.dark == null ? 0.3 : o.dark);
+    gl.uniform1f(loc.uDark, o.dark == null ? 0.24 : o.dark);
     gl.uniform1f(loc.uShA, o.shA == null ? 0.3 : o.shA);
     gl.uniform1f(loc.uAO, o.ao == null ? (o.cast ? 0.74 : 0.92) : o.ao);
     if (m.prep) m.prep(o.time, o.t);
@@ -832,7 +911,11 @@ void main(){
       gl.uniformMatrix4fv(loc.uW, false, q.T); gl.uniformMatrix3fv(loc.uWN, false, q.N);
       gl.bindVertexArray(b.vao); gl.drawElements(gl.TRIANGLES, b.n, b.type, 0);
     };
-    const ID = m4();
+    const ID = m4(), Wi = inv(W);
+    gl.uniformMatrix4fv(loc.uWi, false, Wi);
+    { const L = [Wi[0] * LIGHT[0] + Wi[4] * LIGHT[1] + Wi[8] * LIGHT[2], Wi[1] * LIGHT[0] + Wi[5] * LIGHT[1] + Wi[9] * LIGHT[2], Wi[2] * LIGHT[0] + Wi[6] * LIGHT[1] + Wi[10] * LIGHT[2]]; gl.uniform3fv(loc.uLm, norm3(L)); }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.hm || null);
+    gl.uniform1i(loc.uHm, 0); gl.uniform4f(loc.uHb, m.hR, m.hZ, m.hm ? 1 : 0, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fb);
     gl.enable(gl.SCISSOR_TEST);
     /* 1. the shadow on the floor: the model flattened along the light, at half size (which softens it) */
@@ -857,7 +940,7 @@ void main(){
     for (let i = 0; i < m.parts.length; i++){ const p = m.parts[i], q = P[i]; if (q.vis && p.op) draw(p.op, q); }
     if (o.outline !== false){
       gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT);
-      gl.uniform1i(loc.uMode, 1); gl.uniform1f(loc.uOut, o.outlineW || 1.0);
+      gl.uniform1i(loc.uMode, 1); gl.uniform1f(loc.uOut, o.outlineW || 0.8);
       for (let i = 0; i < m.parts.length; i++){ const p = m.parts[i], q = P[i]; if (q.vis && p.op) draw(p.op, q); }
       gl.disable(gl.CULL_FACE);
     }
