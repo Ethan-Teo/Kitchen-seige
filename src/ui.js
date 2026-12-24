@@ -117,6 +117,12 @@ const Sfx = (() => {
     mist:{ m:0.14, f:() => noise(0.12, 0.05, 3200, 0.9, 'highpass') },
     steam:{ m:0.18, f:() => { noise(0.45, 0.12, 2200, 0.7, 'highpass'); tone(R(520, 580), 0.08, 'sine', 0.04, 1.4); } },
     clop:{ m:0.07, f:() => { tone(R(380, 460), 0.05, 'sine', 0.08, 0.55); noise(0.03, 0.06, 1400, 2); } },
+    /* the big moments: a boss walks in, loses a piece, comes apart; a paragon bursts into being; a firework opens */
+    bossin:{ m:1, f:() => { tone(55, 1.5, 'sawtooth', 0.12, 0.8); tone(58, 1.5, 'sawtooth', 0.09, 0.78, 0.03); tone(110, 0.5, 'square', 0.06, 0.6, 0.5); noise(0.55, 0.4, 150, 0.6, 'lowpass', 0.5); } },
+    wound:{ m:0.2, f:() => { noise(0.3, 0.32, 1100, 0.9); tone(120, 0.4, 'square', 0.1, 0.4); noise(0.4, 0.25, 200, 0.6, 'lowpass', 0.04); } },
+    bossout:{ m:0.5, f:() => { for (let i = 0; i < 7; i++){ noise(0.3, 0.2, R(200, 420), 0.7, 'lowpass', 0.1 + i * 0.13); tone(R(70, 110), 0.22, 'sine', 0.12, 0.5, 0.1 + i * 0.13); } noise(0.6, 0.5, 240, 0.5, 'lowpass', 1.05); tone(70, 0.9, 'sine', 0.3, 0.45, 1.05); } },
+    burst:{ m:0.3, f:() => { noise(0.6, 0.35, 320, 0.5, 'lowpass'); tone(80, 0.7, 'sine', 0.24, 0.5); [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.5, 'sine', 0.05, 1, i * 0.05)); } },
+    firework:{ m:0.06, f:() => { noise(0.35, 0.2, R(500, 900), 0.6, 'lowpass'); noise(0.5, 0.05, 5200, 0.7, 'highpass', 0.1); } },
     roll:{ m:0.12, f:() => { noise(0.28, 0.07, 420, 0.6, 'lowpass'); tone(R(105, 135), 0.22, 'triangle', 0.05, 0.75); } },
   };
   function play(name){
@@ -449,6 +455,7 @@ function renderWorld(ctx, k, ox, oy, bg, t, opt){
   for (const L of G.loaves) Art.drawLoaf(ctx, L, t);
   /* the appliances' shadows lie on the floor, under the pests */
   for (const tw of G.towers) tw.rank = masteryRank(tw.type);
+  Vfx.auras(ctx);
   Art.drawShadows(ctx, G.towers, t);
   /* pests up in a pair of chopsticks: their shadows here, the pests themselves above the appliances */
   let lifted = false;
@@ -524,6 +531,7 @@ function renderWorld(ctx, k, ox, oy, bg, t, opt){
   for (const f of G.fx) if (f.k !== 'text') Art.drawFx(ctx, f, t);
   Vfx.front(ctx, t);
   Vfx.light(ctx, t, opt.menu);
+  Vfx.edge(ctx, opt.menu);
   for (const f of G.fx) if (f.k === 'text') Art.drawFx(ctx, f, t);
   if (G.glob && (G.glob.chill || G.glob.opening || G.glob.night || G.glob.sabotage) && !lowFx()) drawGlobGlow(ctx, t);
   if (UI.debug){
@@ -1095,7 +1103,17 @@ function shortNum(n){
 const BOSS_HINT = { ratking:'Summons mice as it marches.', flylord:'Keeps releasing swarms of flies.', greatmold:'Regrows unless it is burning.', skunk:'Its spray knocks out nearby appliances.',
   bigcheese:'Breaks into cheese wheels as it takes damage.', mole:'Burrows where nothing can hit it.', queen:'Hardens her shell and calls her brood.', raccoon:'Dashes forward every few seconds.' };
 Object.assign(BOSS_HINT, BOSS_HINT2);
+/* the last scene plays out (fireworks, or the lights going down) before the result shows; not if the player has left by then */
+function endScene(f, ms){
+  const at = G.mapId, r = G.round;
+  const show = () => {
+    if (UI.screen !== 'game' || !G.active || !(G.over || G.won) || G.mapId !== at || G.round !== r) return;
+    if (UI.modalOpen) setTimeout(show, 300); else f();   // the pause menu is up: wait for it to close
+  };
+  setTimeout(show, ms);
+}
 function announceBoss(e){
+  Sfx.play('bossin');
   toast('Boss: ' + e.def.name + (e.lvl > 1 ? ' (level ' + e.lvl + ')' : '') + '. ' + (BOSS_HINT[e.type] || ''), 'warn');
 }
 function toast(msg, kind){
@@ -3395,8 +3413,8 @@ function wireHooks(){
     const e = escalation(n);
     toast('Wave ' + n + ': pests now have +' + e.hp + '% health and +' + e.speed + '% speed.', 'warn');
   };
-  Hooks.gameOver = () => { if (!G.attract) setTimeout(showDefeat, 400); };
-  Hooks.victory = (fresh, freshMM, reward) => { if (!G.attract) setTimeout(() => showVictory(fresh, freshMM, reward), 500); };
+  Hooks.gameOver = () => { if (!G.attract) endScene(showDefeat, lowFx() ? 400 : 1100); };
+  Hooks.victory = (fresh, freshMM, reward) => { if (!G.attract) endScene(() => showVictory(fresh, freshMM, reward), lowFx() ? 500 : 2000); };
   Hooks.eventCleared = got => eventCleared(got);
   Hooks.rankUp = (type, r) => { if (G.attract) return; toast(TOWERS[type].name + ' reached ' + RANKS[r].name + '! ' + RANKS[r].perk + '.', 'gold'); Sfx.play('rank'); };
   Hooks.newPest = type => {

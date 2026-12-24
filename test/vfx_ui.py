@@ -47,6 +47,33 @@ async def main():
         check(r[0] >= 6 and r[1] > 20, f'a boss comes apart in stages, then confetti ({r})'); await shot('bossdie')
         r = await pg.evaluate("(() => { wipe(); const t = put('knife', 300, 300); Vfx.ability(t); renderGame(); return [V.S.length, V.dimTo]; })()")
         check(r[0] == 1 and r[1] > 0.2, f'an ability sends out a shockwave ({r})')
+        # a boss loses pieces at three quarters, half and a quarter of its health
+        r = await pg.evaluate("(() => { wipe(); G.shake = 0; window.B = spawnEnemy('queen', { path: 0, d: G.paths[0].len * 0.4 }); adv(3); const out = []; for (const q of [0.7, 0.45, 0.2]){ V.P.length = 0; B.hp = B.maxHp * q; B.phase = 9; adv(0.05); out.push(kinds().shard || 0); } adv(0.8); out.push(kinds()['puff:smoke'] || 0, kinds().ember || 0); return out; })()")
+        check(min(r[:3]) >= 5 and r[3] > 0 and r[4] > 0, f'a boss breaks up as it weakens, then smokes and burns ({r})'); await shot('wounded')
+        # a leak at the pantry door
+        r = await pg.evaluate("(() => { wipe(); const e = spawnEnemy('rat', { path: 0, d: G.paths[0].len - 30 }); G.lives = 100; for (let i = 0; i < 200 && !e.dead; i++) step(1/60); renderGame(); return [e.dead, V.hurt, kinds().shard || 0]; })()")
+        check(r[0] and r[1] > 0.2 and r[2] >= 1, f'a leak throws crumbs and reddens the edges ({r})'); await shot('leak')
+        # maxed appliances and a paragon
+        r = await pg.evaluate('''() => { wipe(); Admin.maxMastery(); G.cash = 1e9; for (const t of G.towers.slice()) sellTower(t); adv(1);
+          const ups = [[5,0,2],[0,5,2],[2,0,5]]; window.K = ups.map((u, i) => { const t = put('knife', 200 + i * 170, 430); u.forEach((n, p) => { for (let k = 0; k < n; k++) upgradeTower(t, p); }); return t; });
+          adv(3); return K.map(t => t.up.join('')); }''')
+        check(r == ['502', '052', '205'], f'three maxed appliances stand on their rings ({r})'); await shot('auras')
+        r = await pg.evaluate("(() => { const ok = makeParagon(K[0]); adv(0.35); return [ok, kinds().pull || 0, V.B.length]; })()")
+        check(r[0] and r[1] > 5 and r[2] == 1, f'a paragon draws in light ({r})'); await shot('para1')
+        r = await pg.evaluate("(() => { adv(0.52); return [V.S.length, V.B.length && V.B[0].t > 0, kinds().twinkle || 0]; })()")
+        check(r[0] >= 1 and r[1] and r[2] > 5, f'then bursts under a pillar of light ({r})'); await shot('para2')
+        await pg.evaluate("adv(2.5)"); await shot('para3')
+        # winning and losing: the scene plays on though the game's clock has stopped, and the result waits for it
+        r = await pg.evaluate("(() => { G.enemies = []; victory(); adv(1.15); return [kinds().star || 0, UI.modalOpen]; })()")
+        check(r[0] > 20 and not r[1], f'a win sets off fireworks before the result shows ({r})'); await shot('finale')
+        await pg.evaluate("pauseGame()"); await pg.wait_for_timeout(2600)
+        check('Paused' in await pg.evaluate("document.querySelector('.modal').textContent"), 'the result waits while the pause menu is open')
+        await pg.evaluate("closeModal(); G.paused = false"); await pg.wait_for_timeout(700)
+        check('Kitchen saved' in await pg.evaluate("document.querySelector('.modal').textContent"), 'and then the result')
+        await pg.evaluate("closeModal()")
+        r = await pg.evaluate("async () => { newGame('block', 'easy'); layoutStage(); adv(0.3); G.lives = 1; const t = G.time; gameOver(); for (let i = 0; i < 12; i++){ renderGame(); await new Promise(r => setTimeout(r, 30)); } return [G.time === t, V.dim, V.hurt]; }")
+        check(r[0] and r[1] > 0.3 and r[2] < 1, f'a loss turns the lights down after the clock stops ({r})'); await shot('defeat')
+        await pg.wait_for_timeout(1400); await pg.evaluate("closeModal(); newGame('block', 'easy'); layoutStage(); G.cash = 1e7; adv(0.2)")
         # settings
         r = await pg.evaluate("(() => { wipe(); Profile.settings.shake = false; G.shake = 1; let n = 0; const c = document.querySelector('#cv').getContext('2d'), o = c.rotate; c.rotate = function(){ n++; return o.apply(this, arguments); }; Vfx.shake(c); c.rotate = o; Vfx.shock(300, 300, 200); const d = [n, V.S.length]; Profile.settings.shake = true; G.shake = 0; return d; })()")
         check(r == [0, 0], f'with shake off nothing shakes or ripples ({r})')

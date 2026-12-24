@@ -4921,7 +4921,7 @@ function kill(e, tw){
     for (let i = 0; i < n; i++){ const a = rand(0, TAU), v = rand(30, e.big ? 220 : 110); part(e.x, e.y, Math.cos(a) * v, Math.sin(a) * v, rand(0.25, 0.5), col, e.big ? 4 : 2.5, 'dot'); }
     if (e.big){ G.fx.push({ k:'boom', x:e.x, y:e.y, r:e.r * 1.6, t:0, life:0.4, c:'#fff2d6' }); G.shake = Math.max(G.shake, e.boss ? 0.6 : 0.18); }
   }
-  Hooks.sfx(e.big ? 'crack' : 'pop');
+  Hooks.sfx(e.boss ? 'bossout' : e.big ? 'crack' : 'pop');
   const bi = G.bosses.indexOf(e);
   if (bi >= 0){ G.bosses.splice(bi, 1); Hooks.boss(null); Hooks.toast(e.def.name + ' defeated!', 'gold'); }
 }
@@ -4941,7 +4941,7 @@ function leak(e){
   if (G.paraList.length) paraLost();
   moreLeak();
   Hooks.sfx('leak');
-  if (G.vis){ G.fx.push({ k:'flash', c:'rgba(226,56,63,0.22)', t:0, life:0.35 }); G.shake = Math.max(G.shake, 0.25); }
+  if (G.vis){ if (!lowFx()) G.fx.push({ k:'leak', x:e.x, y:e.y, n:L, t:0, life:0.1 }); G.fx.push({ k:'flash', leak:true, c:'rgba(226,56,63,0.22)', t:0, life:0.35 }); G.shake = Math.max(G.shake, 0.25); }
   if (G.leakGuard && G.blitzCd <= 0) leakGuard();
   if (G.lives <= 0 && !G.over){
     if (perk('second') && !G.usedSecond){ G.usedSecond = true; G.lives = 25; Hooks.toast('Second Helping! 25 lives restored.', 'gold'); }
@@ -27855,7 +27855,7 @@ const ShotFx = (() => {
 const Vfx = (() => {
   const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
   const MAXP = 520, MAXD = 70, LS = 0.25;
-  const V = { q: 2, lock: false, P: [], D: [], F: [], S: [], Q: [], dim: 0, dimTo: 0, dimT: 0, boss: null, motes: [], map: null, last: 0, fresh: true, tw: new Map(), seen: new Set(), slow: 0, fast: 0, round: false, kick: 0, dt: 0, real: 0 };
+  const V = { q: 2, lock: false, P: [], B: [], D: [], F: [], S: [], Q: [], dim: 0, dimTo: 0, dimT: 0, boss: null, motes: [], map: null, last: 0, fresh: true, tw: new Map(), seen: new Set(), slow: 0, fast: 0, round: false, kick: 0, dt: 0, real: 0 };
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   const on = () => !lowFx();
   const calm = () => !!(Profile.settings && Profile.settings.shake === false);
@@ -28048,12 +28048,57 @@ const Vfx = (() => {
         case 'zap': if (f.pts && f.pts.length){ const p = f.pts[f.pts.length - 1]; sparks(p.x != null ? p.x : p[0], p.y != null ? p.y : p[1], 3, 150, '#cfefff', 1.3); } break;
         case 'upbeam': for (let i = many(4 + (f.tier || 1) * 4); i-- > 0;) add('twinkle', f.x + rnd(-24, 24), f.y + rnd(-14, 22), rnd(-8, 8), rnd(-90, -30), rnd(0.6, 1.4), rnd(3, 6), { c: f.tier >= 5 ? '#ffd166' : '#fff4c2' });
           light(f.x, f.y, 90 + (f.tier || 1) * 26, f.tier >= 5 ? '#ffd166' : '#ffe9b0', 0.7, 0.7); if (f.tier >= 5){ shock(f.x, f.y, 260, 0.6); cast(0.26, 0.9); } break;
-        case 'flash': cast(0.2, 0.45); break;
+        case 'leak': leaked(f); break;
+        case 'flash': if (!f.leak) cast(0.2, 0.45); break;
         case 'impact': if (f.big || (f.tl || 0) >= 4) sparks(f.x, f.y, 2, 120, f.c || '#ffe9b0', 1.2); break;
         case 'flare': case 'meteor': if (f.x != null) light(f.x, f.y, (f.r || 80) * 1.8, '#ff9a3d', 0.8, 0.6); break;
       }
     }
   }
+  /* a pest gets into the pantry: crumbs fly from the door and red closes in for a moment */
+  function leaked(f){
+    const x = Math.max(16, Math.min(W - 16, f.x)), y = Math.max(16, Math.min(H - 16, f.y)), n = Math.min(10, 3 + Math.sqrt(f.n || 1));
+    drops(x, y, n, 130, '#d9b27a', 2.6); shards(x, y, n * 0.6, 120, '#8a5a34', 4); puffs(x, y, 3, 14, 60, 'dust', 0.5, { al: 0.7 });
+    light(x, y, 150, '#ff4a3a', 0.8, 0.45); V.hurt = Math.min(1, V.hurt + 0.3 + Math.min(0.5, (f.n || 1) / 40));
+  }
+  /* three quarters, half, a quarter: each knocks something off a boss, and it smokes more the closer it is to done */
+  function wound(b, dt){
+    const q = b.hp / (b.maxHp || 1), stage = q > 0.75 ? 0 : q > 0.5 ? 1 : q > 0.25 ? 2 : 3, had = V.wounds.get(b.id);
+    if (had == null){ V.wounds.set(b.id, stage); return; }
+    if (stage > had){
+      V.wounds.set(b.id, stage);
+      const c = splatColor(b);
+      shards(b.x, b.y, 8 + stage * 3, 190, c, 6); drops(b.x, b.y, 8, 170, c, 3.4); puffs(b.x, b.y, 6, b.r * 0.6, 120, 'fire', 0.6); sparks(b.x, b.y, 12, 330, '#ffe27a', 2.2);
+      light(b.x, b.y, 220, '#ffb23e', 0.8, 0.4); shock(b.x, b.y, 150 + stage * 45, 0.5); decal('crack', b.x, b.y, 44 + stage * 10, undefined, 8, 0.9);
+      if (!perfMode()) G.shake = Math.max(G.shake, 0.22 + stage * 0.07);
+      Hooks.sfx('wound');
+    } else if (stage < had) V.wounds.set(b.id, stage);
+    if (stage >= 2 && Math.random() < dt * (stage === 3 ? 11 : 5)) add('puff', b.x + rnd(-b.r, b.r) * 0.5, b.y - b.r * 0.3, rnd(-10, 10), rnd(-30, -12), 0.9, stage === 3 ? 11 : 8, { fam:'smoke', al: 0.55, up: 30 });
+    if (stage === 3 && Math.random() < dt * 12) add('ember', b.x + rnd(-b.r, b.r) * 0.7, b.y - b.r * 0.2, rnd(-16, 16), rnd(-60, -20), rnd(0.5, 1), rnd(1, 2), null);
+  }
+  /* a paragon is made: light is drawn in from all round, a pillar goes up, then it bursts */
+  function paragonBorn(t){
+    cast(0.5, 1.5);
+    for (let k = 0; k < 4; k++) V.Q.push({ t: k * 0.12, f: () => { for (let i = many(12); i-- > 0;){ const a = Math.random() * TAU, d = rnd(130, 210); add('pull', t.x + Math.cos(a) * d, t.y + Math.sin(a) * d * 0.85, 0, 0, 0.42, rnd(1.6, 2.6), { tx: t.x, ty: t.y, x0: t.x + Math.cos(a) * d, y0: t.y + Math.sin(a) * d * 0.85, c: i % 3 ? '#ffd166' : '#ff9ad5' }); } } });
+    V.B.push({ x: t.x, y: t.y, t: -0.55, life: 1.3 });
+    V.Q.push({ t: 0.75, f: () => {
+      light(t.x, t.y, 420, '#ffd98a', 0.85, 0.8); shock(t.x, t.y, 430, 0.85); decal('crack', t.x, t.y, 70, undefined, 10, 0.8);
+      sparks(t.x, t.y, 30, 520, '#ffd166', 2.6); puffs(t.x, t.y, 12, 20, 230, 'flour', 0.8, { al: 0.6 });
+      for (let i = many(16); i-- > 0;) add('twinkle', t.x + rnd(-60, 60), t.y + rnd(-50, 40), rnd(-20, 20), rnd(-90, -30), rnd(0.7, 1.5), rnd(6, 12), { c: PARTY[i % PARTY.length] });
+      if (!perfMode()) G.shake = Math.max(G.shake, 0.55);
+      Hooks.sfx('burst');
+    } });
+  }
+  /* a firework: a rocket trails up, then opens */
+  function firework(x, y, c){
+    V.Q.push({ t: 0, f: () => add('rocket', x + rnd(-30, 30), H + 6, 0, 0, 0.5, 2.4, { x0: x, y0: H + 6, tx: x, ty: y, c }) });
+    V.Q.push({ t: 0.5, f: () => {
+      const n = many(40); for (let i = 0; i < n; i++){ const a = i / n * TAU, q = i % 2 ? 470 : 290; add('star', x, y, Math.cos(a) * q, Math.sin(a) * q, rnd(1, 1.5), i % 2 ? 4.2 : 3, { c: i % 2 ? c : '#fff4c2' }); }
+      light(x, y, 240, c, 0.75, 0.6); Hooks.sfx('firework');
+    } });
+  }
+  function finale(){ cast(0.42, 2.6); for (let i = 0; i < 9; i++) V.Q.push({ t: 0.05 + i * 0.2, f: () => firework(110 + (i * 0.382 % 1) * (W - 220), rnd(110, 330), PARTY[i % 5]) }); confetti(30, H - 8, 50, true); confetti(W - 30, H - 8, 50, true); }
+
   function cast(a, dur){ if (calm()) return; V.dimTo = Math.max(V.dimTo, a); V.dimT = Math.max(V.dimT, dur); }
 
   /* a muzzle: what comes out of the front of each appliance as it fires */
@@ -28064,12 +28109,13 @@ const Vfx = (() => {
     for (const t of G.towers){
       let s = seen.get(t.id);
       if (!s){
-        s = { fa: 0, stamp }; seen.set(t.id, s);
+        s = { fa: 0, stamp, par: !!t.paragon }; seen.set(t.id, s);
         if (!V.fresh){ /* set down: dust squeezed out from under it */
           const n = 10; for (let i = many(n); i-- > 0;){ const a = i / n * TAU; add('puff', t.x + Math.cos(a) * t.size * 0.7, t.y + 8 + Math.sin(a) * t.size * 0.5, Math.cos(a) * 95, Math.sin(a) * 62, rnd(0.35, 0.6), 10, { fam:'dust', al: 0.75, up: 6 }); }
         }
       }
       s.stamp = stamp; s.x = t.x; s.y = t.y;
+      if (t.paragon && !s.par){ s.par = true; if (!V.fresh) paragonBorn(t); }
       const fa = t.fireAnim || 0;
       if (fa > s.fa + 0.05 && fa > 0 && V.q > 0){
         const m = MUZZLE[t.type], a = t.aim || 0, air = TOWERS[t.type].flyer && t.fx != null, d = (t.size || 18) * 0.95, x = (air ? t.fx : t.x) + Math.cos(a) * d, y = (air ? t.fy : t.y) + Math.sin(a) * d, tier = Math.max(t.up[0], t.up[1], t.up[2]);
@@ -28088,12 +28134,15 @@ const Vfx = (() => {
     for (; i < G.enemies.length; i += step){
       const e = G.enemies[i]; if (e.dead) continue;
       if (e.burn && Math.random() < dt * 5 * step && n++ < 8) add('ember', e.x + rnd(-e.r, e.r) * 0.6, e.y - e.r * 0.4, rnd(-12, 12), rnd(-46, -18), rnd(0.4, 0.9), rnd(0.8, 1.5), null);
+      else if (e.stunT > 0 && e.freezeT <= 0 && Math.random() < dt * 2.5 * step && n++ < 8) sparks(e.x, e.y - e.r * 0.4, 2, 110, '#a8e2ff', 1.1);
+      else if (e.acid && Math.random() < dt * 2.5 * step && n++ < 8) add('puff', e.x, e.y - e.r * 0.4, rnd(-8, 8), -10, 0.7, 5, { fam:'toxic', al: 0.4, up: 20 });
       else if (e.freezeT > 0 && Math.random() < dt * 2.2 * step && n++ < 8) add('twinkle', e.x + rnd(-e.r, e.r), e.y + rnd(-e.r, e.r) * 0.8, 0, -8, 0.5, rnd(2.5, 4.5), { c:'#ffffff' });
     }
     for (const b of G.bosses) if (!V.seen.has(b.id)){
       V.seen.add(b.id);
       if (!V.fresh && !G.attract){ V.boss = { e: b, t: 0, hit: false }; cast(0.42, 2.1); }
     }
+    for (const b of G.bosses) if (!b.dead) wound(b, dt);
     for (const b of G.bosses) if (b.def && !b.def.fly && !(b.freezeT > 0) && Math.random() < dt * 5) add('puff', b.x + rnd(-b.r, b.r) * 0.7, b.y + b.r * 0.6, rnd(-18, 18), rnd(-4, 8), 0.55, 8, { fam:'dust', al: 0.5, up: 5 });
     if (V.boss){
       const B = V.boss; B.t += dt;
@@ -28144,13 +28193,16 @@ const Vfx = (() => {
   }
 
   /* ---------------- one frame ---------------- */
-  function reset(){ V.P.length = V.D.length = V.F.length = V.S.length = V.Q.length = 0; V.tw.clear(); V.seen.clear(); V.boss = null; V.dim = V.dimTo = V.dimT = 0; V.motes = []; V.fresh = true; V.round = G.roundActive; }
+  function reset(){ V.P.length = V.B.length = V.D.length = V.F.length = V.S.length = V.Q.length = 0; V.tw.clear(); V.seen.clear(); V.wounds.clear(); V.hurt = 0; V.ended = ''; V.boss = null; V.dim = V.dimTo = V.dimT = 0; V.motes = []; V.fresh = true; V.round = G.roundActive; }
   function clear(){ reset(); }
-  V.frameN = 0;
+  V.frameN = 0; V.now = 0; V.hurt = 0; V.wounds = new Map(); V.ended = '';
   function frame(t){
     const now = performance.now() / 1000, rdt = Math.min(0.1, Math.max(0, now - V.real)); V.real = now; V.frameN++;
     if (G.map !== V.map || t < V.last - 1.5){ V.map = G.map; reset(); V.last = t; }
     V.dt = Math.min(0.12, Math.max(0, t - V.last)); V.last = t;
+    /* the game's clock stops when a game ends; the last scene plays on by the real one */
+    if (G.over || (G.won && typeof UI !== 'undefined' && UI.modalOpen)) V.dt = rdt;
+    V.now += V.dt;
     if (!on()){ if (V.P.length || V.D.length || V.F.length) reset(); V.fresh = true; for (const f of G.fx) f._v = 1; return; }
     /* step down on a slow device, and back up when there is room */
     if (!V.lock && rdt > 0 && !document.hidden){
@@ -28166,9 +28218,16 @@ const Vfx = (() => {
       if (G.round % 10 === 0 || G.won){ confetti(40, H - 10, 60, true); confetti(W - 40, H - 10, 60, true); }
     }
     V.round = G.roundActive;
+    if (!G.attract){
+      const end = G.over ? 'over' : G.won && !G.freeplay ? 'won' : '';
+      if (end !== V.ended){ if (end === 'won') finale(); else if (end === 'over'){ V.hurt = 1; cast(0.55, 60); } V.ended = end; }
+    }
+    V.hurt = Math.max(0, V.hurt - dt * 1.1);
     if (V.Q.length){ for (const q of V.Q) q.t -= dt; const due = V.Q.filter(q => q.t <= 0); V.Q = V.Q.filter(q => q.t > 0); for (const q of due) q.f(); }
     for (const p of V.P){
       p.t += dt;
+      if (p.k === 'pull' || p.k === 'rocket'){ const q = c01(p.t / p.life), e = p.k === 'pull' ? q * q : 1 - (1 - q) * (1 - q); p.px = p.x; p.py = p.y; p.x = p.x0 + (p.tx - p.x0) * e; p.y = p.y0 + (p.ty - p.y0) * e; continue; }
+      if (p.k === 'star'){ const q = Math.exp(-2.6 * dt); p.vx *= q; p.vy = p.vy * q + 70 * dt; p.x += p.vx * dt; p.y += p.vy * dt; continue; }
       const dr = p.k === 'puff' ? 5.2 : p.k === 'spark' ? 3.4 : p.k === 'bit' ? 2.4 : p.k === 'drop' || p.k === 'shard' || p.k === 'coin' ? 0.6 : 0.8, q = Math.exp(-dr * dt);
       p.vx *= q; p.vy *= q; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
       if (p.k === 'puff') p.y -= (p.up || 0) * dt * (p.t / p.life);
@@ -28182,7 +28241,7 @@ const Vfx = (() => {
         }
       }
     }
-    if (dt > 0){ V.P = V.P.filter(p => p.t < p.life); V.D = V.D.filter(d => (d.t += dt) < d.life); V.F = V.F.filter(f => (f.t += dt) < f.life); V.S = V.S.filter(s => (s.t += dt) < s.life); }
+    if (dt > 0){ V.P = V.P.filter(p => p.t < p.life); V.D = V.D.filter(d => (d.t += dt) < d.life); V.F = V.F.filter(f => (f.t += dt) < f.life); V.S = V.S.filter(s => (s.t += dt) < s.life); V.B = V.B.filter(b => (b.t += dt) < b.life); }
     V.dimT -= dt; if (V.dimT <= 0) V.dimTo = 0;
     V.dim += (V.dimTo - V.dim) * Math.min(1, dt * (V.dimTo > V.dim ? 9 : 3.2));
   }
@@ -28210,12 +28269,48 @@ const Vfx = (() => {
     g.restore();
   }
 
+  /* the pillar of light over a new paragon */
+  function pillar(g, b){
+    if (b.t < 0) return;
+    const k = b.t / b.life, w = 34 * (k < 0.15 ? k / 0.15 : Math.pow(1 - (k - 0.15) / 0.85, 0.7)), y1 = b.y + 14;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const [m, c, a] of [[2.1, '255,170,70', 0.22], [1.15, '255,214,120', 0.4], [0.45, '255,250,230', 0.75]]){
+      const lg = g.createLinearGradient(b.x - w * m, 0, b.x + w * m, 0); lg.addColorStop(0, 'rgba(' + c + ',0)'); lg.addColorStop(0.5, 'rgba(' + c + ',' + a + ')'); lg.addColorStop(1, 'rgba(' + c + ',0)');
+      g.fillStyle = lg; g.fillRect(b.x - w * m, -20, w * m * 2, y1 + 20); g.beginPath(); g.ellipse(b.x, y1, w * m, w * m * 0.35, 0, 0, Math.PI); g.fill();
+    }
+    g.restore();
+  }
+  /* what stands under a maxed appliance: a slow ring of light in its path's colour; a paragon gets a sunburst of its own */
+  const AURA = ['#ff8a4a', '#4fc3ff', '#8edb5a'], auraC = {};
+  function auraSprite(c, para){
+    const key = c + para; if (auraC[key]) return auraC[key];
+    const o = auraC[key] = cv(200, 200), g = o.getContext('2d'), v = rgbOf(c).join(','); g.translate(100, 100);
+    const rg = g.createRadialGradient(0, 0, 20, 0, 0, 96); rg.addColorStop(0, 'rgba(' + v + ',0.5)'); rg.addColorStop(0.6, 'rgba(' + v + ',0.2)'); rg.addColorStop(1, 'rgba(' + v + ',0)'); g.fillStyle = rg; g.fillRect(-100, -100, 200, 200);
+    if (para) for (let i = 0; i < 12; i++){ g.save(); g.rotate(i / 12 * TAU); const lg = g.createLinearGradient(30, 0, 98, 0); lg.addColorStop(0, 'rgba(255,240,190,0.65)'); lg.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = lg; g.beginPath(); g.moveTo(28, -2); g.lineTo(98, i % 2 ? -6 : -11); g.lineTo(98, i % 2 ? 6 : 11); g.lineTo(28, 2); g.fill(); g.restore(); }
+    g.lineCap = 'round';
+    for (const [r, n, w, a] of para ? [[70, 6, 4, 0.95], [82, 24, 2, 0.6]] : [[70, 3, 4, 0.9], [80, 12, 2, 0.45]]) for (let i = 0; i < n; i++){ g.strokeStyle = 'rgba(' + (i % 2 && para ? '255,248,220' : v) + ',' + a + ')'; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, i / n * TAU, (i + 0.62) / n * TAU); g.stroke(); }
+    return o;
+  }
+  function auras(g){
+    if (!on() || V.q < 1) return;
+    const base = g.getTransform(), t = V.now; let n = 0;
+    for (const tw of G.towers){
+      const p = tw.paragon ? 3 : tw.up[0] === 5 ? 0 : tw.up[1] === 5 ? 1 : tw.up[2] === 5 ? 2 : -1;
+      if (p < 0 || TOWERS[tw.type].hero || n++ > 30) continue;
+      const R = (tw.size || 18) * (p === 3 ? 4 : 3) * (1 + 0.03 * Math.sin(t * 2.4 + tw.id)), im = auraSprite(p === 3 ? '#ffc94d' : AURA[p], p === 3);
+      g.globalAlpha = p === 3 ? 0.9 : 0.7; g.translate(tw.x, tw.y + 4); g.scale(1, 0.86); g.rotate(t * (p === 3 ? 0.5 : 0.8) * (tw.id % 2 ? 1 : -1)); g.drawImage(im, -R, -R, R * 2, R * 2); g.setTransform(base);
+      if (V.q > 1 && V.dt > 0 && Math.random() < V.dt * (p === 3 ? 5 : 1.6)){ const a = Math.random() * TAU; add('twinkle', tw.x + Math.cos(a) * R * 0.75, tw.y + Math.sin(a) * R * 0.6, 0, -26, rnd(0.6, 1.1), rnd(3, p === 3 ? 7 : 5), { c: p === 3 ? '#ffe08a' : AURA[p] }); }
+    }
+    g.globalAlpha = 1;
+  }
+
   function star(g, r){ g.beginPath(); for (let i = 0; i < 8; i++){ const a = i / 8 * TAU, q = i % 2 ? r * 0.2 : r; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fill(); }
   /* everything in the air, over the appliances */
   function front(g, t, menu){
     if (!on()) return;
     ripple(g);
     if (V.q > 0) drawAir(g, t);
+    for (const b of V.B) pillar(g, b);
     if (!V.P.length) return;
     g.save();
     /* smoke first (oldest at the back), hot things over it */
@@ -28247,6 +28342,13 @@ const Vfx = (() => {
         const L = 0.05, x2 = p.x - p.vx * L, y2 = p.y - p.vy * L; g.globalAlpha = 1 - k;
         g.strokeStyle = p.c; g.lineWidth = p.s * 1.9; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(x2, y2); g.stroke();
         g.strokeStyle = '#fffdf2'; g.lineWidth = p.s * 0.8; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo((p.x + x2) / 2, (p.y + y2) / 2); g.stroke();
+      } else if (p.k === 'pull' || p.k === 'rocket'){
+        if (p.px == null) continue; const m = p.k === 'pull' ? 3 : 4; g.globalAlpha = p.k === 'pull' ? 0.4 + 0.6 * k : 1 - k * 0.4;
+        const x2 = p.x - (p.x - p.px) * m, y2 = p.y - (p.y - p.py) * m;
+        g.strokeStyle = p.c; g.lineWidth = p.s * 2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(x2, y2); g.stroke(); g.fillStyle = '#fffdf2'; g.beginPath(); g.arc(p.x, p.y, p.s, 0, TAU); g.fill();
+      } else if (p.k === 'star'){
+        const a = 1 - k * k; g.globalAlpha = a * (k > 0.6 ? 0.55 + 0.45 * Math.sin(p.t * 40 + p.rot) : 1); g.strokeStyle = p.c; g.lineWidth = p.s; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.07, p.y - p.vy * 0.07); g.stroke();
+        g.fillStyle = '#ffffff'; g.beginPath(); g.arc(p.x, p.y, p.s * 0.7, 0, TAU); g.fill();
       } else if (p.k === 'ember'){
         const a = (1 - k) * (0.65 + 0.35 * Math.sin(p.t * 30 + p.rot)); g.globalAlpha = a; g.fillStyle = k < 0.4 ? '#ffc94d' : '#f26a26'; g.beginPath(); g.arc(p.x, p.y, p.s, 0, TAU); g.fill();
       } else if (p.k === 'twinkle'){
@@ -28322,6 +28424,16 @@ const Vfx = (() => {
     }
   }
 
+  /* the edges run red when pests get through, and keep a slow pulse while lives are nearly gone */
+  function edge(g, menu){
+    if (!on() || menu || G.attract) return;
+    const low = !G.over && G.roundActive && G.lives > 0 && G.startLives > 30 && G.lives <= G.startLives * 0.15 ? 0.14 + (calm() ? 0 : 0.08 * Math.sin(V.now * 4)) : 0;
+    const a = Math.max(V.hurt * (calm() ? 0.22 : 0.42), low);
+    if (a < 0.02) return;
+    const rg = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.66); rg.addColorStop(0, 'rgba(190,20,20,0)'); rg.addColorStop(1, 'rgba(190,20,20,' + a.toFixed(3) + ')');
+    g.save(); g.fillStyle = rg; g.fillRect(-14, -14, W + 28, H + 28); g.restore();
+  }
+
   /* an ability goes off: light gathers on the appliance, then it lets go */
   function ability(t){
     if (!G.vis || !on() || !t) return;
@@ -28331,9 +28443,11 @@ const Vfx = (() => {
     for (let i = many(8); i-- > 0;) add('twinkle', x + rnd(-26, 26), y + rnd(-26, 20), 0, rnd(-70, -30), rnd(0.5, 1), rnd(5, 9), { c:'#ffd166' });
   }
   const baseFx = Art.drawFx;
-  Art.drawFx = function(g, f, t){ if (f.k === 'flash' && calm()) return; baseFx(g, f, t); };
+  Art.drawFx = function(g, f, t){
+    if (f.k === 'flash' && (calm() || (f.leak && on()))) return;   // a leak reddens the edges instead (edge)
+    baseFx(g, f, t); };
 
-  return { V, frame, shake, floor, front, light: light2, ability, clear, blast, decal, confetti, shock, famOf, puff, mark };
+  return { V, frame, shake, floor, auras, edge, finale, front, light: light2, ability, clear, blast, decal, confetti, shock, famOf, puff, mark };
 })();
 
 /* =====================================================================
@@ -33518,6 +33632,12 @@ const Sfx = (() => {
     mist:{ m:0.14, f:() => noise(0.12, 0.05, 3200, 0.9, 'highpass') },
     steam:{ m:0.18, f:() => { noise(0.45, 0.12, 2200, 0.7, 'highpass'); tone(R(520, 580), 0.08, 'sine', 0.04, 1.4); } },
     clop:{ m:0.07, f:() => { tone(R(380, 460), 0.05, 'sine', 0.08, 0.55); noise(0.03, 0.06, 1400, 2); } },
+    /* the big moments: a boss walks in, loses a piece, comes apart; a paragon bursts into being; a firework opens */
+    bossin:{ m:1, f:() => { tone(55, 1.5, 'sawtooth', 0.12, 0.8); tone(58, 1.5, 'sawtooth', 0.09, 0.78, 0.03); tone(110, 0.5, 'square', 0.06, 0.6, 0.5); noise(0.55, 0.4, 150, 0.6, 'lowpass', 0.5); } },
+    wound:{ m:0.2, f:() => { noise(0.3, 0.32, 1100, 0.9); tone(120, 0.4, 'square', 0.1, 0.4); noise(0.4, 0.25, 200, 0.6, 'lowpass', 0.04); } },
+    bossout:{ m:0.5, f:() => { for (let i = 0; i < 7; i++){ noise(0.3, 0.2, R(200, 420), 0.7, 'lowpass', 0.1 + i * 0.13); tone(R(70, 110), 0.22, 'sine', 0.12, 0.5, 0.1 + i * 0.13); } noise(0.6, 0.5, 240, 0.5, 'lowpass', 1.05); tone(70, 0.9, 'sine', 0.3, 0.45, 1.05); } },
+    burst:{ m:0.3, f:() => { noise(0.6, 0.35, 320, 0.5, 'lowpass'); tone(80, 0.7, 'sine', 0.24, 0.5); [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.5, 'sine', 0.05, 1, i * 0.05)); } },
+    firework:{ m:0.06, f:() => { noise(0.35, 0.2, R(500, 900), 0.6, 'lowpass'); noise(0.5, 0.05, 5200, 0.7, 'highpass', 0.1); } },
     roll:{ m:0.12, f:() => { noise(0.28, 0.07, 420, 0.6, 'lowpass'); tone(R(105, 135), 0.22, 'triangle', 0.05, 0.75); } },
   };
   function play(name){
@@ -33850,6 +33970,7 @@ function renderWorld(ctx, k, ox, oy, bg, t, opt){
   for (const L of G.loaves) Art.drawLoaf(ctx, L, t);
   /* the appliances' shadows lie on the floor, under the pests */
   for (const tw of G.towers) tw.rank = masteryRank(tw.type);
+  Vfx.auras(ctx);
   Art.drawShadows(ctx, G.towers, t);
   /* pests up in a pair of chopsticks: their shadows here, the pests themselves above the appliances */
   let lifted = false;
@@ -33925,6 +34046,7 @@ function renderWorld(ctx, k, ox, oy, bg, t, opt){
   for (const f of G.fx) if (f.k !== 'text') Art.drawFx(ctx, f, t);
   Vfx.front(ctx, t);
   Vfx.light(ctx, t, opt.menu);
+  Vfx.edge(ctx, opt.menu);
   for (const f of G.fx) if (f.k === 'text') Art.drawFx(ctx, f, t);
   if (G.glob && (G.glob.chill || G.glob.opening || G.glob.night || G.glob.sabotage) && !lowFx()) drawGlobGlow(ctx, t);
   if (UI.debug){
@@ -34496,7 +34618,17 @@ function shortNum(n){
 const BOSS_HINT = { ratking:'Summons mice as it marches.', flylord:'Keeps releasing swarms of flies.', greatmold:'Regrows unless it is burning.', skunk:'Its spray knocks out nearby appliances.',
   bigcheese:'Breaks into cheese wheels as it takes damage.', mole:'Burrows where nothing can hit it.', queen:'Hardens her shell and calls her brood.', raccoon:'Dashes forward every few seconds.' };
 Object.assign(BOSS_HINT, BOSS_HINT2);
+/* the last scene plays out (fireworks, or the lights going down) before the result shows; not if the player has left by then */
+function endScene(f, ms){
+  const at = G.mapId, r = G.round;
+  const show = () => {
+    if (UI.screen !== 'game' || !G.active || !(G.over || G.won) || G.mapId !== at || G.round !== r) return;
+    if (UI.modalOpen) setTimeout(show, 300); else f();   // the pause menu is up: wait for it to close
+  };
+  setTimeout(show, ms);
+}
 function announceBoss(e){
+  Sfx.play('bossin');
   toast('Boss: ' + e.def.name + (e.lvl > 1 ? ' (level ' + e.lvl + ')' : '') + '. ' + (BOSS_HINT[e.type] || ''), 'warn');
 }
 function toast(msg, kind){
@@ -36796,8 +36928,8 @@ function wireHooks(){
     const e = escalation(n);
     toast('Wave ' + n + ': pests now have +' + e.hp + '% health and +' + e.speed + '% speed.', 'warn');
   };
-  Hooks.gameOver = () => { if (!G.attract) setTimeout(showDefeat, 400); };
-  Hooks.victory = (fresh, freshMM, reward) => { if (!G.attract) setTimeout(() => showVictory(fresh, freshMM, reward), 500); };
+  Hooks.gameOver = () => { if (!G.attract) endScene(showDefeat, lowFx() ? 400 : 1100); };
+  Hooks.victory = (fresh, freshMM, reward) => { if (!G.attract) endScene(() => showVictory(fresh, freshMM, reward), lowFx() ? 500 : 2000); };
   Hooks.eventCleared = got => eventCleared(got);
   Hooks.rankUp = (type, r) => { if (G.attract) return; toast(TOWERS[type].name + ' reached ' + RANKS[r].name + '! ' + RANKS[r].perk + '.', 'gold'); Sfx.play('rank'); };
   Hooks.newPest = type => {

@@ -57,7 +57,7 @@ async def main():
         await page.click('.modal .btn-primary'); await page.wait_for_timeout(200)
         # the victory screen's stats button comes back to it
         await page.evaluate("G.round = G.win; G.lives = 1e6; G.cash = 1e7; startRound(); for (let n = 0; n < 60*400 && G.roundActive; n++) step(1/60);")
-        await page.wait_for_timeout(900)
+        await page.wait_for_timeout(2700)
         t1 = await page.evaluate("document.querySelector('.modal h2').textContent")
         await page.click('#btn-gstats'); await page.wait_for_timeout(300)
         await page.click('.modal .acts button:has-text("Back")'); await page.wait_for_timeout(300)

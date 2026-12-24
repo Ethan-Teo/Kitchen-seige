@@ -17,7 +17,7 @@ The whole game is that one file. It needs no server and saves to your browser.
 - Co-op for two players: each with their own cash and appliances, sharing the lives
 - A Kitchen Editor for kitchens of your own, a Mod Maker to change the game's rules, and a community Gallery to share what you make
 - Game stats and a build replay after every game, colour-blind mode and larger text
-- Effects with real weight: shots, blasts and hot appliances light the kitchen, fireballs roll into smoke, sauce, scorches and frost stay on the floor, bosses make an entrance, and every kitchen has its own air. Settings can turn them down or stop the shaking and flashing
+- Effects with real weight: shots, blasts and hot appliances light the kitchen, fireballs roll into smoke, sauce, scorches and frost stay on the floor, bosses make an entrance and break up as they weaken, maxed appliances stand on rings of light, a win ends in fireworks, and every kitchen has its own air. Settings can turn them down or stop the shaking and flashing
 - Six save slots, and save codes to move your progress between devices
 
 ## Co-op

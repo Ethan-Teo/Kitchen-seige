@@ -1109,7 +1109,7 @@ function kill(e, tw){
     for (let i = 0; i < n; i++){ const a = rand(0, TAU), v = rand(30, e.big ? 220 : 110); part(e.x, e.y, Math.cos(a) * v, Math.sin(a) * v, rand(0.25, 0.5), col, e.big ? 4 : 2.5, 'dot'); }
     if (e.big){ G.fx.push({ k:'boom', x:e.x, y:e.y, r:e.r * 1.6, t:0, life:0.4, c:'#fff2d6' }); G.shake = Math.max(G.shake, e.boss ? 0.6 : 0.18); }
   }
-  Hooks.sfx(e.big ? 'crack' : 'pop');
+  Hooks.sfx(e.boss ? 'bossout' : e.big ? 'crack' : 'pop');
   const bi = G.bosses.indexOf(e);
   if (bi >= 0){ G.bosses.splice(bi, 1); Hooks.boss(null); Hooks.toast(e.def.name + ' defeated!', 'gold'); }
 }
@@ -1129,7 +1129,7 @@ function leak(e){
   if (G.paraList.length) paraLost();
   moreLeak();
   Hooks.sfx('leak');
-  if (G.vis){ G.fx.push({ k:'flash', c:'rgba(226,56,63,0.22)', t:0, life:0.35 }); G.shake = Math.max(G.shake, 0.25); }
+  if (G.vis){ if (!lowFx()) G.fx.push({ k:'leak', x:e.x, y:e.y, n:L, t:0, life:0.1 }); G.fx.push({ k:'flash', leak:true, c:'rgba(226,56,63,0.22)', t:0, life:0.35 }); G.shake = Math.max(G.shake, 0.25); }
   if (G.leakGuard && G.blitzCd <= 0) leakGuard();
   if (G.lives <= 0 && !G.over){
     if (perk('second') && !G.usedSecond){ G.usedSecond = true; G.lives = 25; Hooks.toast('Second Helping! 25 lives restored.', 'gold'); }

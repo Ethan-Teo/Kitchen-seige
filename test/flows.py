@@ -92,7 +92,7 @@ async def main():
         await page.click('#admin header button')
         # victory on easy
         await page.evaluate('() => { Store.remove(LS_GAME); startNewGame("diner", "easy", false); Admin.setRound(40); Admin.skipRound(); }')
-        await page.wait_for_timeout(1200)
+        await page.wait_for_timeout(2700)
         txt = await page.inner_text('#modal-body')
         check('Kitchen saved' in txt, 'victory modal after clearing round 40 on Easy')
         medals = await page.evaluate('() => Profile.medals.diner')
@@ -103,7 +103,7 @@ async def main():
         # defeat and retry
         await page.evaluate('() => { G.lives = 1; Admin.spawn("rat", 1, {}); G.speed = 3; }')
         await page.wait_for_function('() => G.over', timeout=90000)
-        await page.wait_for_timeout(700)
+        await page.wait_for_timeout(1500)
         txt = await page.inner_text('#modal-body')
         check('pantry fell' in txt, 'defeat modal when the last life is lost')
         await page.screenshot(path=str(OUT / 'd-defeat.png'))

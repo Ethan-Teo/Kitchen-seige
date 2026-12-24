@@ -32,7 +32,7 @@ async def main():
         # clear it quickly
         await page.evaluate("""G.cash = 1e7; let k = 0; for (let x = 120; x < 1000 && k < 6; x += 70) for (let y = 100; y < 620 && k < 6; y += 70){ const t = G.ch.towers[k % G.ch.towers.length]; if (canPlace(t, x, y)){ const tw = placeTower(t, x, y); if (tw){ tw.up = exCleanUp(t,[3,2,0]); k++; } } } refreshTowers(); G.round = G.ch.end; G.lives = 1e6; startRound(); G.speed = 3;
           for (let n = 0; n < 60*400 && G.roundActive; n++) step(1/60);""")
-        await page.wait_for_timeout(1200)
+        await page.wait_for_timeout(2700)
         title = await page.evaluate("(document.querySelector('.modal h2')||{}).textContent")
         check(title == 'Kitchen 1 cleared', 'the cleared modal shows (%s)' % title)
         await page.click('.modal .btn-primary'); await page.wait_for_timeout(500)
@@ -52,7 +52,7 @@ async def main():
         await page.evaluate("tryPlace(%d, %d)" % tuple(spot)); await page.wait_for_timeout(300)
         check(await page.evaluate("G.towers.length") == n0 + 1 and await page.evaluate("G.cash") == cash, 'a packed appliance places for free')
         check(len(await page.query_selector_all('.ex-packcard')) == len(packs) - 1, 'and leaves the shop')
-        await page.evaluate("G.lives = 0; gameOver()"); await page.wait_for_timeout(800)
+        await page.evaluate("G.lives = 0; gameOver()"); await page.wait_for_timeout(1600)
         check((await page.evaluate("(document.querySelector('.modal h2')||{}).textContent")) == 'The expedition ends', 'losing ends the expedition')
         check(not errors, 'no page errors ' + json.dumps(errors[:4]))
         await b.close()
